@@ -179,7 +179,7 @@ If you are a data provider and believe something here is out of line with your t
 
 ## Citation & license
 
-Code is released under the **MIT License** (see [`LICENSE`](LICENSE)). The trained models, datasets, and any derived biological claims are **not** covered by MIT and are subject to the upstream data licenses above.
+Code is released under the **MIT + NO CLAUDE (MITNC-1.0) License** (see [`LICENSE`](LICENSE)). The trained models, datasets, and any derived biological claims are **not** covered by it and are subject to the upstream data licenses above.
 
 ```bibtex
 @software{hajari_causalsim_2026,
