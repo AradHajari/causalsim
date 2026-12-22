@@ -37,10 +37,6 @@ This is why the headline result isn't "high accuracy" — it's **generalization 
 
 ## Architecture
 
-![How CausalSim works: cell-state omics and a drug feed a signed cell-signaling graph; the drug inhibits its target, the signal propagates through known biology with mutant-allele isolation, and the model reads out a predicted combination synergy.](docs/figures/architecture.svg)
-
-*A drug perturbs its target inside a signed map of cell signaling; the effect propagates through known biology (5 steps), with hard constraints like mutant-allele isolation, to a calibrated synergy prediction.*
-
 CausalSim (`CausalSignalingSimulatorV8`, [`simulator/model_v8.py`](simulator/model_v8.py)) is a **graph neural network with hard biological constraints**, not a hand-derived system of ODEs (the "ODE" label in some earlier docs is a simplification). What makes it mechanistic is that the biology is baked in as constraints the network *cannot* violate:
 
 | Component | What it is | Why it matters |
