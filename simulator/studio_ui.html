@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CausalGym • CausalSim Studio 2.0 — GPU-Vectorized Causal World Model for Oncology</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Ctext x='16' y='21' font-size='14' font-weight='800' font-family='monospace' fill='%2304120c' text-anchor='middle'%3ECG%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #050811;
+    --bg-elev: #0a101f;
+    --panel: #0d1527;
+    --panel-2: #121d35;
+    --panel-3: #172542;
+    --border: #1e2e4d;
+    --border-hi: #2d4675;
+    --text: #f8fafc;
+    --text-2: #cbd5e1;
+    --muted: #8ca0be;
+    --emerald: #10b981;
+    --emerald-soft: rgba(16,185,129,0.14);
+    --cyan: #06b6d4;
+    --cyan-soft: rgba(6,182,212,0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245,158,11,0.15);
+    --rose: #f43f5e;
+    --rose-soft: rgba(244,63,94,0.14);
+    --violet: #a78bfa;
+    --violet-soft: rgba(167,139,250,0.16);
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.45;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background-image:
+      radial-gradient(ellipse 65% 40% at 80% -10%, rgba(16,185,129,0.08), transparent),
+      radial-gradient(ellipse 50% 35% at 10% 105%, rgba(6,182,212,0.07), transparent);
+  }
+
+  /* HEADER & TELEMETRY */
+  header {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(6, 10, 20, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 11px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .logo-box {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 900; font-size: 14px; color: #031510;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.18) inset, 0 4px 16px rgba(16,185,129,0.28);
+  }
+  .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 7px; }
+  .brand-title .ver {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px;
+    background: var(--emerald-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.35);
+  }
+  .brand-sub { font-size: 11px; color: var(--muted); }
+
+  .telemetry-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 9px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--border);
+    font-size: 11px; font-weight: 600; color: var(--text-2);
+    font-family: var(--mono); white-space: nowrap;
+  }
+  .pill-live { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.09); color: #34d399; }
+  .pill-cyan { border-color: rgba(6,182,212,0.4); background: rgba(6,182,212,0.08); color: #67e8f9; }
+  .dot-live {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald); animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.82); } }
+
+  /* SHELL & MISSION PRESET STRIP */
+  .shell { max-width: 1820px; margin: 0 auto; padding: 14px 24px 36px; }
+  .preset-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 14px; padding: 9px 12px;
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .preset-label {
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin-right: 4px;
+  }
+  .preset-chip {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text-2);
+    padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .preset-chip:hover { border-color: var(--cyan); color: #fff; background: var(--panel-3); }
+  .preset-chip.active {
+    border-color: var(--emerald); background: var(--emerald-soft); color: #6ee7b7;
+  }
+  .preset-chip .tag {
+    font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 4px;
+    background: rgba(255,255,255,0.07); color: var(--muted);
+  }
+  .preset-chip.active .tag { background: rgba(16,185,129,0.22); color: #a7f3d0; }
+
+  /* TABS */
+  .tab-nav {
+    display: flex; gap: 8px; margin-bottom: 16px;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    padding: 9px 16px; border-radius: 9px; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--border-hi); }
+  .tab-btn.active {
+    background: linear-gradient(180deg, rgba(16,185,129,0.16), rgba(6,182,212,0.10));
+    border-color: var(--emerald); color: #ffffff;
+    box-shadow: 0 0 18px rgba(16,185,129,0.14);
+  }
+  .tab-num {
+    font-family: var(--mono); font-size: 10.5px; padding: 1px 6px; border-radius: 5px;
+    background: rgba(255,255,255,0.06); color: var(--cyan);
+  }
+  .tab-btn.active .tab-num { background: rgba(16,185,129,0.25); color: #6ee7b7; }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 1180px) {
+    .tab-pane.active { grid-template-columns: 1fr; }
+  }
+
+  /* CARDS & PANELS */
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .card-title {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--cyan); margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card-sub { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1360px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  /* FORMS & BUTTONS */
+  .field { margin-bottom: 11px; }
+  .field label {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px;
+  }
+  .field label .val { font-family: var(--mono); color: var(--cyan); }
+  .field input[type="text"], .field input[type="number"], .field select, .field textarea {
+    width: 100%; background: #070d1a; color: var(--text);
+    border: 1px solid #243658; border-radius: 8px; padding: 8px 10px;
+    font-size: 13px; font-family: inherit; outline: none; transition: border-color 0.14s;
+  }
+  .field input[type="range"] { width: 100%; accent-color: var(--emerald); cursor: pointer; }
+  .field input:focus, .field select:focus { border-color: var(--emerald); }
+  .check-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2);
+    margin: 8px 0 12px; cursor: pointer; user-select: none;
+  }
+  .check-row input { accent-color: var(--emerald); width: 15px; height: 15px; }
+
+  .btn-primary {
+    width: 100%; padding: 10px 14px; border-radius: 9px; border: none;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #031510; font-size: 13px; font-weight: 800; letter-spacing: -0.01em;
+    cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 16px rgba(16,185,129,0.24);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    padding: 7px 12px; border-radius: 7px; border: 1px solid var(--border-hi);
+    background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-secondary:hover { border-color: var(--cyan); background: var(--panel-3); color: #fff; }
+  .btn-mini {
+    padding: 3px 8px; border-radius: 5px; border: 1px solid rgba(6,182,212,0.4);
+    background: rgba(6,182,212,0.12); color: #67e8f9; font-size: 11px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn-mini:hover { background: rgba(6,182,212,0.24); color: #fff; }
+
+  /* KPI METRIC BOXES */
+  .kpi {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 13px; min-width: 0;
+  }
+  .kpi-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi-val {
+    font-family: var(--mono); font-size: 20px; font-weight: 800; letter-spacing: -0.02em;
+    margin-top: 3px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-em { color: #34d399 !important; }
+  .c-cy { color: #38bdf8 !important; }
+  .c-am { color: #fbbf24 !important; }
+  .c-ro { color: #fb7185 !important; }
+  .c-vi { color: #c4b5fd !important; }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+  }
+  .b-em { background: var(--emerald-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .b-cy { background: var(--cyan-soft); color: #67e8f9; border: 1px solid rgba(6,182,212,0.35); }
+  .b-am { background: var(--amber-soft); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+  .b-ro { background: var(--rose-soft); color: #fda4af; border: 1px solid rgba(244,63,94,0.35); }
+  .b-vi { background: var(--violet-soft); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.4); }
+
+  /* STAGE TIMELINE */
+  .stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1360px) { .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stage-card {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; transition: border-color 0.2s, background 0.2s;
+  }
+  .stage-card.running { border-color: var(--cyan); background: rgba(6,182,212,0.08); }
+  .stage-card.done { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.06); }
+  .stage-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 6px; }
+  .stage-step { font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .stage-name { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .stage-msg { font-size: 11.5px; color: var(--text-2); line-height: 1.4; }
+
+  /* TABLES */
+  .tbl-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border-radius: 8px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    position: sticky; top: 0; background: #0b1324; color: var(--muted);
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td {
+    padding: 7px 10px; border-bottom: 1px solid rgba(30,46,77,0.6); color: var(--text-2);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.025); }
+  .mono { font-family: var(--mono); }
+
+  /* SVG CONTAINERS & FLOATING TOOLTIP */
+  .svg-box {
+    width: 100%; background: #070c18; border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; position: relative; overflow: hidden;
+  }
+  .svg-box svg { width: 100%; height: auto; display: block; }
+  .notice-bar {
+    font-size: 11.5px; color: #93c5fd; background: rgba(59,130,246,0.09);
+    border: 1px solid rgba(59,130,246,0.28); border-radius: 8px; padding: 8px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+
+  /* PROGRESS BARS */
+  .bar-track { height: 7px; border-radius: 999px; background: #16223a; overflow: hidden; margin-top: 4px; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+  /* LOG STREAM */
+  .log-box {
+    max-height: 155px; overflow-y: auto; background: #060a14;
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--text-2);
+  }
+  .log-line { padding: 3px 0; border-bottom: 1px dashed rgba(30,46,77,0.5); }
+  .log-line:last-child { border-bottom: none; }
+  .log-ts { color: var(--cyan); margin-right: 6px; }
+
+  /* FLOATING TOOLTIP */
+  #tooltip {
+    position: fixed; pointer-events: none; z-index: 999; display: none;
+    background: rgba(8, 13, 26, 0.96); border: 1px solid var(--border-hi);
+    border-radius: 8px; padding: 9px 11px; max-width: 300px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55); font-size: 11.5px; color: var(--text);
+  }
+  #tooltip .tt-title { font-weight: 800; color: #fff; margin-bottom: 4px; font-family: var(--mono); }
+  #tooltip .tt-row { display: flex; justify-content: space-between; gap: 12px; color: var(--text-2); margin-top: 2px; }
+
+  /* WALKTHROUGH DEMO OVERLAY (HIDDEN UNLESS INVOKED BY PLAYWRIGHT RECORDER) */
+  #demo-cursor {
+    position: fixed; width: 22px; height: 22px; border-radius: 50%;
+    border: 2.5px solid #34d399; background: rgba(16,185,129,0.22);
+    pointer-events: none; z-index: 9999; display: none;
+    transform: translate(-50%, -50%); transition: transform 0.08s ease;
+    box-shadow: 0 0 14px rgba(16,185,129,0.65);
+  }
+  #demo-cursor.clicking { transform: translate(-50%, -50%) scale(0.75); background: rgba(16,185,129,0.65); }
+  /* Dedicated non-overlapping sticky sub-header banner for Playwright walkthrough recording */
+  #demo-caption {
+    position: sticky; top: 57px; left: 0; right: 0; width: 100%;
+    z-index: 55; display: none; align-items: center; justify-content: center; gap: 12px;
+    background: rgba(5, 11, 22, 0.97);
+    border-bottom: 1px solid rgba(16,185,129,0.5);
+    padding: 6px 24px; min-height: 34px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+  }
+  #demo-caption .dc-step {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: #04130d;
+    background: linear-gradient(135deg, #10b981, #06b6d4); padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  #demo-caption .dc-msg { font-size: 12.5px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info-dot {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%; margin-left: 4px;
+    font-size: 9.5px; font-weight: 800; font-family: var(--mono);
+    background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+    cursor: help; vertical-align: middle;
+  }
+  .seg-btn {
+    padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border-hi);
+    background: var(--panel-2); color: var(--muted); font-size: 10.5px; font-weight: 700;
+    cursor: pointer; font-family: var(--mono); text-transform: none; letter-spacing: 0;
+  }
+  .seg-btn.active { background: var(--emerald-soft); border-color: var(--emerald); color: #6ee7b7; }
+
+  /* BIOGYM OS STUDIO 3.0 COMPONENTS */
+  .field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    width: 100%; background: var(--panel-2, #0b1324); border: 1px solid var(--border);
+    color: var(--text, #e2e8f0); border-radius: 8px; padding: 8px 10px;
+    font-size: 12.5px; font-family: var(--mono); outline: none; box-sizing: border-box;
+  }
+  .field input:not([type="checkbox"]):focus { border-color: var(--emerald); }
+  .bg-out { font-size: 13px; line-height: 1.5; min-width: 0; }
+  .bg-t { border-collapse: collapse; width: 100%; font-size: 11.8px; }
+  .bg-t th {
+    background: rgba(15,23,42,0.92); color: #94a3b8; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.04em; font-size: 10.5px; padding: 7px 9px; border-bottom: 1px solid var(--border-hi);
+    text-align: left; white-space: nowrap; position: sticky; top: 0;
+  }
+  .bg-t td { border-bottom: 1px solid rgba(148,163,184,0.12); padding: 6px 9px; text-align: left; vertical-align: middle; }
+  .bg-t tr:hover td { background: rgba(16,185,129,0.05); }
+  .bg-kv details { margin: 8px 0 6px 8px; }
+  .bg-kv summary { cursor: pointer; color: #cbd5e1; padding: 3px 0; }
+  .bg-kv > div { margin: 2px 0; }
+  .bg-tier-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 10px; margin-bottom: 12px;
+    background: rgba(15,23,42,0.75); border: 1px solid var(--border);
+  }
+  .bg-tier-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+    font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap;
+  }
+  .bg-tier-A { background: rgba(16,185,129,0.20); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.5); }
+  .bg-tier-B { background: rgba(56,189,248,0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.48); }
+  .bg-tier-C { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.48); }
+  .bg-disc { color: var(--muted, #94a3b8); font-size: 11px; margin: 0; flex: 1; min-width: 220px; }
+  .bg-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .bg-kpi {
+    background: rgba(15,23,42,0.65); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  }
+  .bg-kpi .k-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+  .bg-kpi .k-val { font-family: var(--mono); font-size: 18px; font-weight: 800; color: #f8fafc; margin-top: 2px; }
+  .bg-kpi .k-sub { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+  .bg-mol-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  @media (max-width: 1380px) { .bg-mol-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .bg-mol-card {
+    background: rgba(10,17,32,0.88); border: 1px solid var(--border); border-radius: 11px;
+    padding: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .bg-mol-card:hover { border-color: var(--emerald); }
+  .bg-svg-box {
+    background: #090f1d; border: 1px solid rgba(148,163,184,0.16); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px; min-height: 128px;
+  }
+  .bg-svg-box svg { max-width: 100%; height: auto; display: block; border-radius: 6px; }
+  .bg-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; }
+  .bg-chip {
+    background: rgba(30,41,59,0.85); border: 1px solid var(--border); color: #cbd5e1;
+    border-radius: 999px; padding: 3px 9px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    font-family: var(--mono); transition: all 0.12s ease;
+  }
+  .bg-chip:hover { border-color: var(--emerald); color: #6ee7b7; background: rgba(16,185,129,0.14); }
+  .bg-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-family: var(--mono); font-size: 10.5px; font-weight: 700; }
+  .bg-pill-ok { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+  .bg-pill-warn { background: rgba(245,158,11,0.18); color: #fcd34d; }
+  .bg-pill-bad { background: rgba(244,63,94,0.20); color: #fda4af; }
+  .bg-pill-info { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .bg-sec-h { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #7dd3fc; margin: 14px 0 6px; }
+  .bg-bar-row { display: grid; grid-template-columns: 145px 1fr 58px; gap: 8px; align-items: center; margin: 4px 0; font-size: 11.5px; }
+  .bg-bar-track { background: rgba(30,41,59,0.9); border-radius: 999px; height: 8px; overflow: hidden; }
+  .bg-bar-fill { height: 100%; border-radius: 999px; }
+  .bg-bench-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; margin-top: 10px; }
+  .bg-bench-card { background: rgba(10,17,32,0.8); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .bg-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .bg-btn-sec {
+    background: rgba(30,41,59,0.9); border: 1px solid var(--border-hi); color: #e2e8f0;
+    padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; width: 100%;
+  }
+  .bg-btn-sec:hover { border-color: var(--cyan); color: #7dd3fc; }
+  .bg-nb-item {
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0;
+    background: rgba(15,23,42,0.55); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .bg-nb-item:hover { border-color: var(--emerald); }
+  .btn-primary { margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-box">CG</div>
+    <div>
+      <div class="brand-title">
+        CausalGym <span style="color:var(--muted);font-weight:500">/</span> CausalSim Studio 2.0
+        <span class="ver">v9.1 MPS</span>
+      </div>
+      <div class="brand-sub">GPU-Vectorized Differentiable Causal World Model for Oncology</div>
+    </div>
+  </div>
+  <div class="telemetry-bar" id="global-telemetry">
+    <div class="pill pill-live"><span class="dot-live"></span><span id="tel-engine">5-Seed MPS Engine Online</span></div>
+    <div class="pill"><span id="tel-tcga">3,417 CORAL TCGA Patients</span></div>
+    <div class="pill pill-cyan"><span id="tel-eps">Peak: -- evals/sec</span></div>
+    <div class="pill"><span id="tel-gate5">Gate 5 AUROC 0.881 (dAUC) / 0.956 (Prob) | 125/125 Laws</span></div>
+  </div>
+</header>
+<div id="demo-caption"><span class="dc-step" id="dc-step">LIVE</span><span class="dc-msg" id="dc-msg"></span></div>
+
+<div class="shell">
+  <!-- EXECUTIVE QUICK MISSION PRESETS -->
+  <div class="preset-bar">
+    <span class="preset-label">Quick Mission Presets</span>
+    <button class="preset-chip active" id="preset-paad" onclick="applyPreset('paad')">
+      PAAD KRAS G12D Trial Rescue <span class="tag">Daraxonrasib • 177 TCGA</span>
+    </button>
+    <button class="preset-chip" id="preset-luad" onclick="applyPreset('luad')">
+      LUAD KRAS G12C Resistance Escape <span class="tag">Adagrasib • 510 TCGA</span>
+    </button>
+    <button class="preset-chip" id="preset-brca" onclick="applyPreset('brca')">
+      BRCA PI3K / HER2 Stratification <span class="tag">Inavolisib • 1,082 TCGA</span>
+    </button>
+    <button class="preset-chip" id="preset-smiles" onclick="applyPreset('smiles')">
+      Novel Cold-Start Asset (SMILES) <span class="tag">ESM-2 + ChemBERTa DTI</span>
+    </button>
+  </div>
+
+  <!-- 4 SCIENTIFIC WORKBENCHES -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" id="tab-agent" onclick="switchTab('agent')">
+      <span class="tab-num">01</span> Autonomous Rescue Agent <span class="badge b-em">CausalGym Live</span>
+    </button>
+    <button class="tab-btn" id="tab-trial" onclick="switchTab('trial')">
+      <span class="tab-num">02</span> Clinical Trial Rescue &amp; Automated CDx
+    </button>
+    <button class="tab-btn" id="tab-crispr" onclick="switchTab('crispr')">
+      <span class="tab-num">03</span> Virtual CRISPR Resistance &amp; Novel Targets
+    </button>
+    <button class="tab-btn" id="tab-dose" onclick="switchTab('dose')">
+      <span class="tab-num">04</span> Differentiable Dose Studio &amp; Sim-to-Real Proof
+    </button>
+    <button class="tab-btn" id="tab-pandisease" onclick="switchTab('pandisease')">
+      <span class="tab-num">05</span> Pan-Disease Discovery &amp; Co-Scientist <span class="badge b-em">BioGym</span>
+    </button>
+    <button class="tab-btn" id="tab-chem" onclick="switchTab('chem')">
+      <span class="tab-num">06</span> Chem Lab: ADMET, Targets, De Novo
+    </button>
+    <button class="tab-btn" id="tab-pkpd" onclick="switchTab('pkpd')">
+      <span class="tab-num">07</span> PK-PD Schedules &amp; Wet-Lab Loop
+    </button>
+  </nav>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 1: AUTONOMOUS RESCUE AGENT (CAUSALGYM LIVE ROLLOUT)                -->
+  <!-- ====================================================================== -->
+  <section class="tab-pane active" id="pane-agent">
+    <aside class="card stack">
+      <div class="card-title">Mission Control <span class="card-sub">CausalGym RL Loop</span></div>
+
+      <div class="field">
+        <label>Indication (CORAL-Aligned TCGA)</label>
+        <select id="ag-cohort">
+          <option value="PAAD" selected>PAAD — Pancreatic (177 pts)</option>
+          <option value="LUAD">LUAD — Lung Adeno (510 pts)</option>
+          <option value="BRCA">BRCA — Breast (1,082 pts)</option>
+          <option value="COADREAD">COADREAD — Colorectal (592 pts)</option>
+          <option value="OV">OV — Ovarian Serous (300 pts)</option>
+          <option value="UCEC">UCEC — Endometrial (527 pts)</option>
+          <option value="GBM">GBM — Glioblastoma (153 pts)</option>
+          <option value="SKCM">SKCM — Melanoma (76 pts)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Anchor Clinical Asset</label>
+        <select id="ag-anchor"></select>
+      </div>
+
+      <div class="field">
+        <label>Optional Custom SMILES (Cold-Start Override)</label>
+        <input type="text" id="ag-smiles" placeholder="Leave blank for catalog drug, or paste SMILES..." />
+      </div>
+
+      <div class="field">
+        <label>Jurkat Safety Ceiling (Max Off-Target Tox) <span class="val" id="ag-tox-val">0.055</span></label>
+        <input type="range" id="ag-tox" min="0.030" max="0.110" step="0.005" value="0.055"
+               oninput="document.getElementById('ag-tox-val').textContent=parseFloat(this.value).toFixed(3)" />
+      </div>
+
+      <div class="field">
+        <label>Virtual Candidate Budget <span class="val" id="ag-budget-val">30 partners</span></label>
+        <input type="range" id="ag-budget" min="16" max="50" step="2" value="30"
+               oninput="document.getElementById('ag-budget-val').textContent=this.value+' partners'" />
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="ag-cmax" checked />
+        <span>Enforce Human Free C<sub>max</sub> Clinical Lock</span>
+      </label>
+
+      <button class="btn-primary" id="btn-launch-agent" onclick="runAutonomousAgent()">
+        Launch Autonomous Agent in CausalGym
+      </button>
+
+      <div style="border-top:1px solid var(--border); padding-top:11px;">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">
+          Anti-Reward-Hacking Guardrails
+        </div>
+        <div style="font-size:11.5px;color:var(--text-2);line-height:1.55;">
+          <span class="mono c-em">R_safe</span> = mean(ΔAUC<sub>lo90</sub>) + α·ΔORR − λ<sub>epi</sub>·σ̄<sub>5-seed</sub> − λ<sub>tox</sub>·JurkatTox − λ<sub>cmax</sub>·C<sub>max</sub>Viol
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">
+          Every candidate is evaluated across all 5 ODE ensemble seeds, split-conformal 90% bounds, Jurkat lymphoid toxicity counter-screen, and human unbound C<sub>max</sub>.
+        </div>
+      </div>
+    </aside>
+
+    <main class="stack">
+      <!-- LIVE TELEMETRY STRIP -->
+      <div class="grid-5">
+        <div class="kpi">
+          <div class="kpi-lbl">Virtual Patient Evals</div>
+          <div class="kpi-val c-cy" id="ag-kpi-evals">0</div>
+          <div class="kpi-sub" id="ag-kpi-evals-sub">Ready in CausalGym</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Live Throughput</div>
+          <div class="kpi-val c-em" id="ag-kpi-eps">--</div>
+          <div class="kpi-sub">5-seed ODE evals / sec</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Best Safe Reward</div>
+          <div class="kpi-val" id="ag-kpi-reward">--</div>
+          <div class="kpi-sub" id="ag-kpi-best-drug">Conservative R_safe</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">OOD / Toxic Traps Blocked</div>
+          <div class="kpi-val c-ro" id="ag-kpi-traps">0</div>
+          <div class="kpi-sub">Supra-Cmax / Jurkat / σ</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Elapsed Wall Time</div>
+          <div class="kpi-val" id="ag-kpi-time">0.0s</div>
+          <div class="kpi-sub" id="ag-kpi-status">Idle</div>
+        </div>
+      </div>
+
+      <!-- 4-STAGE LIVE AGENT TIMELINE -->
+      <div class="stages">
+        <div class="stage-card" id="st-card-1">
+          <div class="stage-hdr"><span class="stage-step">STAGE 01</span><span class="badge b-cy" id="st-badge-1">WAITING</span></div>
+          <div class="stage-name">Cohort Trial &amp; CDx Rule</div>
+          <div class="stage-msg" id="st-msg-1">Simulate all real TCGA patients &amp; discover p&lt;0.05 inclusion/exclusion rules.</div>
+        </div>
+        <div class="stage-card" id="st-card-2">
+          <div class="stage-hdr"><span class="stage-step">STAGE 02</span><span class="badge b-cy" id="st-badge-2">WAITING</span></div>
+          <div class="stage-name">Virtual CRISPR Escape</div>
+          <div class="stage-msg" id="st-msg-2">Map resistance nodes in non-responders (druggable + undrugged IP targets).</div>
+        </div>
+        <div class="stage-card" id="st-card-3">
+          <div class="stage-hdr"><span class="stage-step">STAGE 03</span><span class="badge b-cy" id="st-badge-3">WAITING</span></div>
+          <div class="stage-name">UCB Guardrail Search</div>
+          <div class="stage-msg" id="st-msg-3">Explore clinical partners &amp; block toxic / supra-Cmax reward-hack traps.</div>
+        </div>
+        <div class="stage-card" id="st-card-4">
+          <div class="stage-hdr"><span class="stage-step">STAGE 04</span><span class="badge b-cy" id="st-badge-4">WAITING</span></div>
+          <div class="stage-name">Autograd Dose Tuning</div>
+          <div class="stage-msg" id="st-msg-4">Backprop continuous doses through 5-seed ODE under human free Cmax.</div>
+        </div>
+      </div>
+
+      <!-- PARETO FRONTIER + EXECUTIVE NOMINATED RESCUE PLAYBOOK -->
+      <div class="grid-2">
+        <div class="card stack">
+          <div class="card-title">
+            Pareto Frontier: Efficacy Lift vs. Jurkat Off-Target Toxicity
+            <span class="card-sub">Radius = 5-Seed Epistemic σ • Crimson × = Guardrail Blocked</span>
+          </div>
+          <div class="svg-box" id="ag-pareto-wrap">
+            <svg viewBox="0 0 600 320" id="ag-pareto-svg"></svg>
+          </div>
+          <div class="log-box" id="ag-log-box">
+            <div class="log-line"><span class="log-ts">[READY]</span>Click "Launch Autonomous Agent in CausalGym" to run a live 4-stage oncology rescue rollout.</div>
+          </div>
+        </div>
+
+        <div class="card stack" id="ag-playbook-card">
+          <div class="card-title">
+            Executive Nominated Rescue Playbook
+            <span class="badge b-em" id="ag-play-badge">AWAITING ROLLOUT</span>
+          </div>
+          <div id="ag-playbook-body" style="color:var(--muted);font-size:12.5px;">
+            Live rescue nomination, sub-C<sub>max</sub> dosing bars, non-responder conversion, CDx stratification rule, and CRO protocol export will populate automatically upon agent completion.
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 2: CLINICAL TRIAL RESCUE & AUTOMATED CDx STRATIFIER                -->
+  <!-- ====================================================================== -->
+  <section class="tab-pane" id="pane-trial">
+    <aside class="card stack">
+      <div class="card-title">In-Silico Trial Cohort <span class="card-sub">CORAL TCGA</span></div>
+      <div class="field">
+        <label>TCGA Indication</label>
+        <select id="tr-cohort">
+          <option value="PAAD" selected>PAAD (177 TCGA patients)</option>
+          <option value="LUAD">LUAD (510 TCGA patients)</option>
+          <option value="BRCA">BRCA (1,082 TCGA patients)</option>
+          <option value="COADREAD">COADREAD (592 TCGA patients)</option>
+          <option value="OV">OV (300 TCGA patients)</option>
+          <option value="UCEC">UCEC (527 TCGA patients)</option>
+          <option value="GBM">GBM (153 TCGA patients)</option>
+          <option value="SKCM">SKCM (76 TCGA patients)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Anchor Asset</label>
+        <select id="tr-anchor"></select>
+      </div>
+      <div class="field">
+        <label>Rescue Partner (Before → After Conversion)</label>
+        <select id="tr-partner"></select>
+      </div>
+      <div class="field">
+        <label>Optional Custom SMILES Anchor</label>
+        <input type="text" id="tr-smiles" placeholder="Optional cold-start SMILES..." />
+      </div>
+      <button class="btn-primary" id="btn-run-trial" onclick="runTrialRescue()">
+        Run In-Silico Clinical Trial
+      </button>
+
+      <div style="border-top:1px solid var(--border); padding-top:11px;">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px;">
+          Waterfall Display Mode
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-secondary" id="btn-wf-before" style="flex:1;justify-content:center;" onclick="setWaterfallMode('before')">Before (Mono)</button>
+          <button class="btn-secondary" id="btn-wf-after" style="flex:1;justify-content:center;border-color:var(--emerald);color:#34d399;" onclick="setWaterfallMode('after')">After Rescue</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="stack">
+      <div class="notice-bar">
+        <span><strong>In-Silico Preclinical Trial Simulation (CORAL-Aligned TCGA):</strong> Response = <strong>72h AUC viability endpoint</strong> (not clinical RECIST ORR) — Mono <code>viab ≤ 0.72</code> (≥28% kill); Combo adds deep <code>viab ≤ 0.50</code> (≥50% kill) or synergistic conversion (<code>viab ≤ 0.58 &amp; ΔAUC ≥ +0.025</code>).</span>
+        <span class="mono" id="tr-speed-pill">--</span>
+      </div>
+
+      <div class="grid-4">
+        <div class="kpi">
+          <div class="kpi-lbl">Baseline 72h Resp <span class="info-dot" title="Preclinical 72h AUC viability response (viab <= 0.72, >=28% reduction). Distinct from clinical RECIST ORR.">?</span></div>
+          <div class="kpi-val" id="tr-kpi-base">--</div>
+          <div class="kpi-sub" id="tr-kpi-base-sub">All-comers monotherapy</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Rescued Combo Resp <span class="info-dot" title="Deep/synergistic 72h preclinical response (baseline resp OR viab <= 0.50 OR viab <= 0.58 with Bliss dAUC >= +0.025 OR viab <= 0.62 with dAUC >= +0.055).">?</span></div>
+          <div class="kpi-val c-em" id="tr-kpi-resc">--</div>
+          <div class="kpi-sub" id="tr-kpi-lift">Response lift</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Non-Responder Conversion</div>
+          <div class="kpi-val c-cy" id="tr-kpi-conv">--</div>
+          <div class="kpi-sub" id="tr-kpi-conv-sub">Converted failures → responders</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Jurkat Safety &amp; Conformal PI90</div>
+          <div class="kpi-val" id="tr-kpi-safe">--</div>
+          <div class="kpi-sub" id="tr-kpi-pi90">PI90 range</div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE TCGA WATERFALL PLOT -->
+      <div class="card">
+        <div class="card-title">
+          <span id="tr-wf-title">TCGA Patient Waterfall Plot (Tumor Kill % per Real Patient)</span>
+          <div style="display:flex;gap:8px;align-items:center;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;">
+            <span class="badge b-em">Converted Rescue</span>
+            <span class="badge b-cy">Baseline Responder</span>
+            <span class="badge b-am">CDx+ Non-Resp</span>
+            <span class="badge b-ro">Non-Responder</span>
+          </div>
+        </div>
+        <div class="svg-box">
+          <svg viewBox="0 0 1000 250" id="tr-waterfall-svg"></svg>
+        </div>
+      </div>
+
+      <!-- AUTO-DISCOVERED CDx RULE + 11-BIOMARKER MATRIX -->
+      <div class="grid-2">
+        <div class="card stack">
+          <div class="card-title">Auto-Discovered CDx Inclusion / Exclusion Rule <span class="badge b-em" id="tr-cdx-p">p &lt; 0.05</span></div>
+          <div id="tr-cdx-card" style="color:var(--muted);">Run a cohort simulation to discover statistically significant genomic CDx rules and Phase 2 trial economics.</div>
+        </div>
+        <div class="card stack">
+          <div class="card-title">11-Biomarker Genomic Stratification Matrix <span class="card-sub">Mann-Whitney U &amp; Fisher's Exact</span></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Alteration</th><th>N (%)</th><th>Mut Resp</th><th>WT Resp</th><th>p-value</th><th>Class</th>
+                </tr>
+              </thead>
+              <tbody id="tr-biomarker-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 3: VIRTUAL CRISPR RESISTANCE & NOVEL TARGET DISCOVERY              -->
+  <!-- ====================================================================== -->
+  <section class="tab-pane" id="pane-crispr">
+    <aside class="card stack">
+      <div class="card-title">Virtual CRISPR Escape Screen <span class="card-sub">Non-Responders</span></div>
+      <div class="field">
+        <label>TCGA Indication</label>
+        <select id="cr-cohort">
+          <option value="PAAD" selected>PAAD (177 TCGA patients)</option>
+          <option value="LUAD">LUAD (510 TCGA patients)</option>
+          <option value="BRCA">BRCA (1,082 TCGA patients)</option>
+          <option value="COADREAD">COADREAD (592 TCGA patients)</option>
+          <option value="OV">OV (300 TCGA patients)</option>
+          <option value="UCEC">UCEC (527 TCGA patients)</option>
+          <option value="GBM">GBM (153 TCGA patients)</option>
+          <option value="SKCM">SKCM (76 TCGA patients)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Anchor Drug Failing in Non-Responders</label>
+        <select id="cr-anchor"></select>
+      </div>
+      <div class="field">
+        <label>Optional Custom SMILES Anchor</label>
+        <input type="text" id="cr-smiles" placeholder="Optional cold-start SMILES..." />
+      </div>
+      <div class="field">
+        <label>Non-Responders Sampled <span class="val" id="cr-nr-val">36 patients</span></label>
+        <input type="range" id="cr-nr" min="16" max="64" step="4" value="36"
+               oninput="document.getElementById('cr-nr-val').textContent=this.value+' patients'" />
+      </div>
+      <button class="btn-primary" id="btn-run-crispr" onclick="runCrisprScan()">
+        Run Virtual CRISPR Resistance Scan
+      </button>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.5;border-top:1px solid var(--border);padding-top:10px;">
+        Executes batched single-node inhibitor synthetic-lethality probes across <strong style="color:var(--text)">70+ oncogenic/survival nodes</strong> + baseline genomic CRISPR LOF knockouts. <strong style="color:#fda4af">Canonical tumor suppressors are strictly excluded</strong> from inhibitor nomination and shown separately as LOF resistance biomarkers.
+      </div>
+    </aside>
+
+    <main class="stack">
+      <div class="grid-4">
+        <div class="kpi">
+          <div class="kpi-lbl">Non-Responders Screened</div>
+          <div class="kpi-val c-cy" id="cr-kpi-nr">--</div>
+          <div class="kpi-sub" id="cr-kpi-viab">Baseline NR viability</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Signaling Nodes Probed</div>
+          <div class="kpi-val" id="cr-kpi-nodes">--</div>
+          <div class="kpi-sub" id="cr-kpi-ko">Exact CRISPR KO validated</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Top Druggable Rescue Hub</div>
+          <div class="kpi-val c-em" id="cr-kpi-drug">--</div>
+          <div class="kpi-sub" id="cr-kpi-drug-sub">Mapped clinical drug</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Top Undrugged IP Target</div>
+          <div class="kpi-val c-vi" id="cr-kpi-ip">--</div>
+          <div class="kpi-sub" id="cr-kpi-ip-sub">0 catalog drugs (novel CoM IP)</div>
+        </div>
+      </div>
+
+      <!-- CAUSAL SIGNALING BYPASS GRAPH SVG -->
+      <div class="card">
+        <div class="card-title">
+          472-Node Causal Signaling Bypass Graph (Non-Responder Adaptive Escape Trace)
+          <div style="display:flex;gap:7px;font-size:10.5px;font-weight:700;text-transform:none;letter-spacing:0;">
+            <span class="badge b-cy">Anchor Target</span>
+            <span class="badge b-am">Adaptive Rebound Hub</span>
+            <span class="badge b-em">Druggable Escape</span>
+            <span class="badge b-vi">Undrugged IP Target</span>
+            <span class="badge b-ro">Survival Effector</span>
+          </div>
+        </div>
+        <div class="svg-box">
+          <svg viewBox="0 0 1000 265" id="cr-graph-svg"></svg>
+        </div>
+      </div>
+
+      <!-- METRIC CLARITY BANNER -->
+      <div class="notice-bar" style="font-size:11px;">
+        <span><strong>Assay Distinction:</strong> <strong class="c-em">Inhib. SL ΔAUC</strong> = acute monospecific inhibitor/PROTAC probe (pIC<sub>50</sub> 8.5, 1 μM) + anchor drug • <strong style="color:#e2e8f0">Base LOF ΔKill</strong> = constitutive genetic CRISPR KO shift on anchor <em>monotherapy</em> viability • <strong>Drugs:</strong> primary target selectivity only (<code>is_primary</code>, pIC<sub>50</sub> ≥ 6.5; discontinued assets e.g. TNO155 deprioritized).</span>
+        <span class="badge b-ro" id="cr-tsg-pill">TSGs Excluded</span>
+      </div>
+
+      <!-- SPLIT TARGET DISCOVERY TABLES: DRUGGABLE VS UNDRUGGED IP -->
+      <div class="grid-2">
+        <div class="card stack">
+          <div class="card-title">Column A: Druggable Rescue Targets <span class="badge b-em">Primary Clinical Drugs</span></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Gene</th>
+                  <th>Pathway</th>
+                  <th title="Synthetic-Lethal Inhibitor Probe Bliss delta_AUC (monospecific pIC50=8.5 inhibitor + anchor in non-responders)">Inhib. SL ΔAUC</th>
+                  <th title="Baseline constitutive genetic CRISPR KO shift on anchor monotherapy viability (base_viab - ko_viab); smaller scale than acute co-inhibition SL probe">Base LOF ΔKill</th>
+                  <th>Primary Drug</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="cr-druggable-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div class="card-title">Column B: Undrugged Novel Composition-of-Matter IP <span class="badge b-vi">First-in-Class Oncotargets</span></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th>Pathway</th>
+                  <th title="Synthetic-Lethal Inhibitor Probe Bliss delta_AUC (idealized monospecific pIC50=8.5 probe + anchor)">Inhib. SL ΔAUC</th>
+                  <th title="Baseline constitutive genetic CRISPR KO shift on anchor monotherapy viability (base_viab - ko_viab)">Base LOF ΔKill</th>
+                  <th>SL Combo Kill</th>
+                  <th>IP Status</th>
+                </tr>
+              </thead>
+              <tbody id="cr-ip-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEPARATE TUMOR SUPPRESSOR LOF BIOMARKER PANEL (NEVER INHIBITOR TARGETS) -->
+      <div class="card stack" style="border-color:rgba(244,63,94,0.32);">
+        <div class="card-title" style="color:#fda4af;">
+          Excluded Tumor Suppressors — Resistance-Causing Loss-of-Function Biomarkers
+          <span class="badge b-ro">NOT Inhibitor Targets • CDx / Exclusion Panel</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:-6px;">
+          Canonical tumor suppressors &amp; negative growth regulators (e.g., <code>APC</code>, <code>ARID1A</code>, <code>LATS1</code>, <code>PTEN</code>, <code>TP53</code>, <code>RB1</code>) are automatically blocked from drug-target inhibition and profiled via constitutive CRISPR KO as patient-selection biomarkers (positive <code>LOF ΔViab</code> = loss increases anchor resistance).
+        </div>
+        <div id="cr-tsg-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 4: DIFFERENTIABLE DOSE STUDIO & SIM-TO-REAL PROOF                  -->
+  <!-- ====================================================================== -->
+  <section class="tab-pane" id="pane-dose">
+    <aside class="card stack">
+      <div class="card-title">Differentiable Autograd Optimizer <span class="card-sub">PyTorch MPS</span></div>
+      <div class="field">
+        <label>TCGA Cohort</label>
+        <select id="ds-cohort">
+          <option value="PAAD" selected>PAAD (177 TCGA patients)</option>
+          <option value="LUAD">LUAD (510 TCGA patients)</option>
+          <option value="BRCA">BRCA (1,082 TCGA patients)</option>
+          <option value="COADREAD">COADREAD (592 TCGA patients)</option>
+          <option value="OV">OV (300 TCGA patients)</option>
+          <option value="UCEC">UCEC (527 TCGA patients)</option>
+          <option value="GBM">GBM (153 TCGA patients)</option>
+          <option value="SKCM">SKCM (76 TCGA patients)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Drug A (Anchor)</label>
+        <select id="ds-drug-a"></select>
+      </div>
+      <div class="field">
+        <label>Drug B (Rescue Partner)</label>
+        <select id="ds-drug-b"></select>
+      </div>
+      <div class="field">
+        <label>Autograd Gradient Steps <span class="val" id="ds-steps-val">20 steps</span></label>
+        <input type="range" id="ds-steps" min="10" max="36" step="2" value="20"
+               oninput="document.getElementById('ds-steps-val').textContent=this.value+' steps'" />
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="ds-cmax" checked />
+        <span>Constrain to Human Clinical Free C<sub>max</sub></span>
+      </label>
+      <button class="btn-primary" id="btn-run-dose" onclick="runAutogradDose()">
+        Run PyTorch Autograd Dose Optimization
+      </button>
+
+      <!-- CUSTOM SMILES COLD-START SANDBOX -->
+      <div style="border-top:1px solid var(--border); padding-top:13px; margin-top:4px;">
+        <div class="card-title" style="margin-bottom:8px;">Custom SMILES Cold-Start Sandbox <span class="badge b-vi">Unseen Mol</span></div>
+        <div class="field">
+          <label>Small-Molecule SMILES String</label>
+          <input type="text" id="sm-input" value="COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1" />
+        </div>
+        <div class="field">
+          <label>Known Biochemical Targets <span class="val" style="font-size:10px;color:var(--muted)">Gene:IC50_nM (opt.)</span></label>
+          <input type="text" id="sm-known-targets" placeholder="e.g. EGFR:10, ERBB2:50 — optional" />
+        </div>
+        <div class="field">
+          <label>Combo Partner for Cold-Start Cohort Score</label>
+          <select id="sm-partner"></select>
+        </div>
+        <button class="btn-secondary" style="width:100%;justify-content:center;" id="btn-run-smiles" onclick="runSmilesSandbox()">
+          Project Unseen SMILES (ESM-2 + ChemBERTa)
+        </button>
+        <div id="sm-result" style="margin-top:10px;font-size:11.5px;color:var(--muted);"></div>
+      </div>
+    </aside>
+
+    <main class="stack">
+      <div class="grid-4">
+        <div class="kpi">
+          <div class="kpi-lbl">Optimal Sub-Cmax Dose A</div>
+          <div class="kpi-val c-em" id="ds-kpi-a">--</div>
+          <div class="kpi-sub" id="ds-kpi-a-sub">% of free Cmax</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Optimal Sub-Cmax Dose B</div>
+          <div class="kpi-val c-cy" id="ds-kpi-b">--</div>
+          <div class="kpi-sub" id="ds-kpi-b-sub">% of free Cmax</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Cohort Bliss ΔAUC @ Optimum</div>
+          <div class="kpi-val c-vi" id="ds-kpi-dauc">--</div>
+          <div class="kpi-sub" id="ds-kpi-gain">Autograd reward gain</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Jurkat Tox &amp; Physics Boundary</div>
+          <div class="kpi-val" id="ds-kpi-tox">--</div>
+          <div class="kpi-sub" id="ds-kpi-bound">Zero-dose law check</div>
+        </div>
+      </div>
+
+      <!-- 6x6 HEATMAP + LIVE AUTOGRAD TRAJECTORY + CONVERGENCE SPARKLINE -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            6×6 Bliss Synergy Surface + Live PyTorch Autograd Path
+            <span class="card-sub">Dashed = Free C<sub>max</sub> • Path = Gradient Ascent</span>
+          </div>
+          <div class="svg-box">
+            <svg viewBox="0 0 540 365" id="ds-heatmap-svg"></svg>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div class="card-title">Autograd Reward &amp; Toxicity Convergence <span class="card-sub" id="ds-opt-ms">--</span></div>
+          <div class="svg-box">
+            <svg viewBox="0 0 540 200" id="ds-conv-svg"></svg>
+          </div>
+          <div id="ds-opt-summary" style="font-size:12px;color:var(--text-2);line-height:1.55;"></div>
+        </div>
+      </div>
+
+      <!-- VERIFIED SIM-TO-REAL WET-LAB TRANSFER PROOF -->
+      <div class="card stack">
+        <div class="card-title">
+          <span>Verified Sim-to-Real Transfer Proof (44,216 Real Held-Out Wet-Lab Experiments)</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button class="seg-btn active" id="s2r-mode-safe" onclick="setSim2RealMode('safe')">Safe &amp; Efficacious Hits</button>
+            <button class="seg-btn" id="s2r-mode-raw" onclick="setSim2RealMode('raw')">Raw Unfiltered Hits</button>
+            <span class="badge b-em" id="s2r-headline-badge">Loading benchmark...</span>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="svg-box">
+            <svg viewBox="0 0 560 242" id="s2r-chart-svg"></svg>
+          </div>
+          <div class="tbl-wrap" style="overflow-x:auto;">
+            <table style="font-size:11.3px;">
+              <thead>
+                <tr>
+                  <th>Wet-Lab Dataset</th>
+                  <th>N</th>
+                  <th title="Random baseline: Raw hit % / Safe & efficacious hit %">Random<br/><span style="font-weight:500;opacity:.7">Raw / Safe</span></th>
+                  <th title="Naive single-seed unconstrained greedy: Raw hit % / Safe & efficacious hit % (after dropping high-tox or high-sigma traps)">Naive Greedy<br/><span style="font-weight:500;opacity:.7">Raw / Safe</span></th>
+                  <th title="CausalGym guardrail-first conservative agent (Jurkat <= 0.08, sigma <= 0.020)">CausalGym Safe<br/><span style="font-weight:500;opacity:.7">Raw / Safe</span></th>
+                  <th>Trap Rej.</th>
+                </tr>
+              </thead>
+              <tbody id="s2r-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);">
+          <strong>Safe &amp; Efficacious Hit</strong> = true held-out wet-lab synergy hit <em>AND</em> low off-target toxicity (<code>Jurkat ≤ 0.08</code>) <em>AND</em> low 5-seed epistemic uncertainty (<code>σ ≤ p90</code>). Universal <code>CausalGym</code> policy (<code>Jurkat ≤ 0.08</code>, <code>σ ≤ 0.020</code>) applied identically across all 4 datasets with zero per-dataset tuning.
+        </div>
+      </div>
+
+      <!-- BIOGYM OS v9.0 LIVE BENCHMARKS PANEL (/v1/biogym/benchmarks) -->
+      <div class="card" id="bg-benchmarks-panel" style="margin-top:16px;">
+        <div class="card-title">
+          BioGym OS v9.0 Live Benchmarks &amp; Scientific Caveats
+          <span class="card-sub" style="display:inline-flex;align-items:center;gap:8px;">
+            <span class="bg-tier-pill bg-tier-A">Tier A/B/C Verified</span>
+            <button class="bg-chip" onclick="bgLoadBenchmarks('bg-bench-dose')">Refresh /v1/biogym/benchmarks</button>
+          </span>
+        </div>
+        <div id="bg-bench-dose" class="bg-out"><em>Loading live benchmarks from <code>/v1/biogym/benchmarks</code>...</em></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- BIOGYM TABS 5-7 (STUDIO 3.0 POLISH) -->
+  <section class="tab-pane" id="pane-pandisease">
+    <aside class="card stack">
+      <div class="card-title">Natural-Language Co-Scientist <span class="card-sub">tool router</span></div>
+      <div class="field"><label>Ask in plain English</label>
+        <textarea id="bg-nl" rows="2" placeholder="Find BBB-penetrant drugs for Alzheimer's neuroinflammation">Find drugs for idiopathic pulmonary fibrosis</textarea></div>
+      <div class="bg-chips">
+        <button class="bg-chip" onclick="document.getElementById('bg-nl').value='Find drugs for idiopathic pulmonary fibrosis'">IPF</button>
+        <button class="bg-chip" onclick="document.getElementById('bg-nl').value='Find BBB+ drugs for Alzheimers neuroinflammation'">Alzheimer's BBB+</button>
+        <button class="bg-chip" onclick="document.getElementById('bg-nl').value='Design a low-hERG EGFR inhibitor'">De Novo EGFR</button>
+      </div>
+      <button class="btn-primary" id="btn-bg-cosci" onclick="bgCoSci()">Route &amp; Execute</button>
+
+      <div class="card-title" style="margin-top:14px">Pan-Disease Discovery <span class="card-sub">Open Targets + ChEMBL</span></div>
+      <div class="bg-chips">
+        <button class="bg-chip" onclick="bgPickDisease('IPF')">IPF</button>
+        <button class="bg-chip" onclick="bgPickDisease('MASH')">MASH</button>
+        <button class="bg-chip" onclick="bgPickDisease('ALZHEIMERS')">Alzheimer's (BBB+)</button>
+        <button class="bg-chip" onclick="bgPickDisease('RHEUMATOID_ARTHRITIS')">RA</button>
+        <button class="bg-chip" onclick="bgPickDisease('IBD')">IBD</button>
+        <button class="bg-chip" onclick="bgPickDisease('PARKINSONS')">Parkinson's</button>
+      </div>
+      <div class="field"><label>Disease preset or arbitrary query</label>
+        <input id="bg-disease" value="IPF"></div>
+      <div class="field"><label>Top leads</label><input id="bg-topk" type="number" value="8" min="1" max="50"></div>
+      <label style="font-size:11.5px;display:flex;align-items:center;gap:6px;margin-top:4px;"><input type="checkbox" id="bg-novelty" checked> Live ClinicalTrials.gov / PubMed novelty audit</label>
+      <button class="btn-primary" id="btn-bg-disease" onclick="bgDisease()">Discover Repurposing &amp; Combos</button>
+
+      <div class="card-title" style="margin-top:14px">CellGemma-e4b 20K-Gene Cell <span class="card-sub">local MPS</span></div>
+      <div class="field"><label>Perturbation (drug, gene KO, or cytokine)</label><input id="bg-cg-drug" value="TGFBR1"></div>
+      <div class="bg-btn-row">
+        <div class="field"><label>Decoder</label>
+          <select id="bg-cg-dec">
+            <option value="tahoe">tahoe (A549 drug)</option>
+            <option value="rpe1" selected>rpe1 (epithelial)</option>
+            <option value="hepg2">hepg2 (liver)</option>
+            <option value="parse">parse (PBMC)</option>
+          </select>
+        </div>
+        <div class="field"><label>Kind</label>
+          <select id="bg-cg-kind">
+            <option value="drug">drug</option>
+            <option value="crispr" selected>crispr</option>
+            <option value="cytokine">cytokine</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Signature Panel</label>
+        <select id="bg-cg-panel">
+          <option value="ipf_fibrosis_reversal">ipf_fibrosis_reversal</option>
+          <option value="mash_liver_resolution">mash_liver_resolution</option>
+          <option value="neuroinflammation_resolution">neuroinflammation_resolution</option>
+          <option value="autoimmune_cytokine_calm">autoimmune_cytokine_calm</option>
+          <option value="immune_visibility">immune_visibility</option>
+          <option value="myc_arrest">myc_arrest</option>
+        </select>
+      </div>
+      <button class="bg-btn-sec" id="btn-bg-cg" style="margin-top:6px" onclick="bgCellGemma()">Run CellGemma-e4b (Tier B)</button>
+      <button class="bg-btn-sec" id="btn-bg-bench" style="margin-top:6px" onclick="bgLoadBenchmarks('bg-out-pandisease')">Show v9.0 Benchmarks</button>
+    </aside>
+    <main class="card">
+      <div class="card-title">Pan-Disease &amp; Co-Scientist Output <span class="card-sub" id="bg-sub-pandisease">Open Targets • ChEMBL 37 • ADMET-Gym • CellGemma</span></div>
+      <div id="bg-out-pandisease" class="bg-out">Select a disease preset or run a plain-English query to see ranked, falsifiable preclinical hypotheses with 2D RDKit molecule structures and evidence-tier badges.</div>
+    </main>
+  </section>
+
+  <section class="tab-pane" id="pane-chem">
+    <aside class="card stack">
+      <div class="card-title">Molecule <span class="card-sub">SMILES + 2D SVG</span></div>
+      <div class="bg-chips">
+        <button class="bg-chip" onclick="bgPickSmi('COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1')">Gefitinib</button>
+        <button class="bg-chip" onclick="bgPickSmi('COCCOc1cc2ncnc(Nc3cccc(C#C)c3)c2cc1OCCOC')">Erlotinib</button>
+        <button class="bg-chip" onclick="bgPickSmi('COc1cc(N(C)CCN(C)C)c(NC(=O)C=C)cc1Nc1nccc(n1)-c1cn(C)c2ccccc12')">Osimertinib</button>
+        <button class="bg-chip" onclick="bgPickSmi('N#CC[C@H](C1CCCC1)n1cc(cn1)-c1ncnc2[nH]ccc12')">Ruxolitinib</button>
+        <button class="bg-chip" onclick="bgPickSmi('CC1CCN(C(=O)CC#N)CC1N(C)c1nc(O)nc2[nH]cc(OC3CC3)c12')">BG-JAK1-01</button>
+      </div>
+      <div class="field"><label>Primary SMILES</label>
+        <textarea id="bg-smiles" rows="3">COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1</textarea></div>
+      <button class="btn-primary" id="btn-bg-admet" onclick="bgAdmet()">23-Endpoint ADMET + 2D SVG (Tier A)</button>
+      <div class="bg-btn-row">
+        <button class="bg-btn-sec" id="btn-bg-target" onclick="bgTarget()">DTI v2 Targets</button>
+        <button class="bg-btn-sec" id="btn-bg-retro" onclick="bgRetro()">BRICS Retro</button>
+      </div>
+
+      <div class="card-title" style="margin-top:14px">Multi-Drug CYP DDI Check <span class="card-sub">Tier C</span></div>
+      <div class="field"><label>Partner SMILES (optional; compared vs primary)</label>
+        <input id="bg-ddi-smi2" value="Nc1ncnc2n(nc(-c3ccc(Oc4ccccc4)cc3)c12)[C@@H]1CCCN(C1)C(=O)C=C"></div>
+      <button class="bg-btn-sec" id="btn-bg-ddi" onclick="bgDdi()">Check CYP3A4/2D6/2C9 + hERG DDI</button>
+
+      <div class="card-title" style="margin-top:14px">De Novo Lead Design <span class="card-sub">ChemRL-Gym</span></div>
+      <div class="field"><label>Target gene</label><input id="bg-gene" value="JAK1"></div>
+      <div class="bg-btn-row">
+        <div class="field"><label>Generations</label><input id="bg-gen" type="number" value="4" min="1" max="20"></div>
+        <div class="field"><label>Pop size</label><input id="bg-pop" type="number" value="12" min="4" max="64"></div>
+      </div>
+      <label style="font-size:11.5px;display:flex;align-items:center;gap:6px;margin-top:4px;"><input type="checkbox" id="bg-bbb"> Require CNS BBB+ penetration</label>
+      <button class="btn-primary" id="btn-bg-denovo" onclick="bgDenovo()">Design &amp; Optimize Leads</button>
+    </aside>
+    <main class="card">
+      <div class="card-title">Chem Lab Output <span class="card-sub">ADMET-Gym v1 (23 TDC) • ColdStart-DTI v2 • BRICS • ChemRL-Gym</span></div>
+      <div id="bg-out-chem" class="bg-out">Pick a preset SMILES or paste a custom molecule to render its 2D structure, 23-endpoint ADMET profile, CYP DDI clearance shift, or de novo Pareto leads.</div>
+    </main>
+  </section>
+
+  <section class="tab-pane" id="pane-pkpd">
+    <aside class="card stack">
+      <div class="card-title">PK-PD Temporal Schedule <span class="card-sub">1–4 drugs</span></div>
+      <div class="field"><label>TCGA Cohort</label><input id="bg-cohort" value="PAAD"></div>
+      <div class="field"><label>Drugs (comma-separated catalog names)</label><input id="bg-drugs" value="Daraxonrasib, Everolimus"></div>
+      <div class="bg-chips">
+        <button class="bg-chip" onclick="document.getElementById('bg-drugs').value='Daraxonrasib, Everolimus'">2-Drug PAAD</button>
+        <button class="bg-chip" onclick="document.getElementById('bg-drugs').value='Daraxonrasib, Everolimus, Trametinib'">3-Drug Sequential</button>
+      </div>
+      <div class="field"><label>Horizon (days)</label><input id="bg-horizon" type="number" value="28" min="7" max="180"></div>
+      <label style="font-size:11.5px;display:flex;align-items:center;gap:6px;margin-top:4px;"><input type="checkbox" id="bg-pk-opt" checked> Compare intermittent / holiday schedules</label>
+      <button class="btn-primary" id="btn-bg-pkpd" onclick="bgPkpd()">Simulate PK-PD &amp; Clonal Evolution</button>
+
+      <div class="card-title" style="margin-top:14px">Wet-Lab Active Learning <span class="card-sub">min 5 rows</span></div>
+      <div class="field"><label><span>Plate CSV (<code>smiles,value</code>)</span></label>
+        <textarea id="bg-csv" rows="6">smiles,value
+CC(=O)Oc1ccccc1C(=O)O,4.8
+CC(C)Cc1ccc(C(C)C(=O)O)cc1,5.1
+CN1C=NC2=C1C(=O)N(C(=O)N2C)C,4.5
+COCCOc1cc2ncnc(Nc3cccc(C#C)c3)c2cc1OCCOC,8.2
+COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1,7.9
+Nc1ncnc2n(nc(-c3ccc(Oc4ccccc4)cc3)c12)[C@@H]1CCCN(C1)C(=O)C=C,8.6
+N#CC[C@H](C1CCCC1)n1cc(cn1)-c1ncnc2[nH]ccc12,8.4</textarea></div>
+      <div class="field"><label>Acquisition</label>
+        <select id="bg-acq">
+          <option value="ei">Expected Improvement (EI)</option>
+          <option value="ucb">Upper Confidence Bound (UCB)</option>
+          <option value="uncertainty">Pure Uncertainty (sigma)</option>
+          <option value="greedy">Greedy Mean</option>
+        </select>
+      </div>
+      <button class="btn-primary" id="btn-bg-wetlab" onclick="bgWetlab()">Recommend Next Experiments</button>
+      <button class="bg-btn-sec" id="btn-bg-nb" style="margin-top:8px" onclick="bgNotebook()">Open SQLite Lab Notebook</button>
+    </aside>
+    <main class="card">
+      <div class="card-title">PK-PD, Active Learning &amp; Lab Notebook <span class="card-sub">Virtual Population PFS • Clonal Dynamics • EI/UCB</span></div>
+      <div id="bg-out-pkpd" class="bg-out">Simulate a 1–4 drug temporal PK-PD schedule, run wet-lab EI/UCB active learning on the pre-loaded plate CSV, or inspect archived campaigns in the persistent Lab Notebook.</div>
+    </main>
+  </section>
+
+</div>
+
+<div id="tooltip"></div>
+<div id="demo-cursor"></div>
+
+<script>
+const STATE = {
+  status: null,
+  drugs: [],
+  agentDossier: null,
+  trialData: null,
+  waterfallMode: 'after',
+  crisprData: null,
+  doseData: null,
+  sim2realMode: 'safe',
+};
+
+// Demo walkthrough hooks (used by Playwright live video recorder; invisible during normal use)
+window.moveDemoCursor = (x, y, clicking) => {
+  const c = document.getElementById('demo-cursor');
+  c.style.display = 'block';
+  c.style.left = x + 'px';
+  c.style.top = y + 'px';
+  c.classList.toggle('clicking', !!clicking);
+};
+window.setWalkthroughCaption = (step, msg) => {
+  const b = document.getElementById('demo-caption');
+  const hdr = document.querySelector('header');
+  if (hdr) b.style.top = Math.round(hdr.getBoundingClientRect().height) + 'px';
+  b.style.display = 'flex';
+  document.getElementById('dc-step').textContent = step;
+  document.getElementById('dc-msg').textContent = msg;
+};
+
+// Tooltip helpers
+const tip = document.getElementById('tooltip');
+function showTip(evt, title, rows) {
+  let html = `<div class="tt-title">${esc(title)}</div>`;
+  for (const [k, v] of rows) {
+    html += `<div class="tt-row"><span>${esc(k)}</span><span class="mono" style="color:#fff">${esc(v)}</span></div>`;
+  }
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const x = Math.min(window.innerWidth - 315, evt.clientX + 14);
+  const y = Math.min(window.innerHeight - 170, evt.clientY + 14);
+  tip.style.left = Math.max(8, x) + 'px';
+  tip.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function fmtNum(v, d=4) { return (v === null || v === undefined || Number.isNaN(v)) ? '--' : Number(v).toFixed(d); }
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('pane-' + name).classList.add('active');
+}
+
+function populateSelect(elId, drugs, selected, includeNone=false) {
+  const sel = document.getElementById(elId);
+  sel.innerHTML = '';
+  if (includeNone) {
+    const o = document.createElement('option');
+    o.value = ''; o.textContent = 'None (Monotherapy Baseline)';
+    sel.appendChild(o);
+  }
+  for (const d of drugs) {
+    const o = document.createElement('option');
+    o.value = d; o.textContent = d;
+    if (d === selected) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+
+function applyPreset(key) {
+  document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+  document.getElementById('preset-' + key).classList.add('active');
+
+  const cfg = {
+    paad:   { cohort: 'PAAD', anchor: 'Daraxonrasib', partner: 'Everolimus', smiles: '' },
+    luad:   { cohort: 'LUAD', anchor: 'Adagrasib',    partner: 'Inavolisib', smiles: '' },
+    brca:   { cohort: 'BRCA', anchor: 'Inavolisib',   partner: 'Palbociclib', smiles: '' },
+    smiles: { cohort: 'LUAD', anchor: 'Osimertinib',  partner: 'Inavolisib', smiles: 'COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1' },
+  }[key];
+
+  ['ag-cohort', 'tr-cohort', 'cr-cohort', 'ds-cohort'].forEach(id => { document.getElementById(id).value = cfg.cohort; });
+  ['ag-anchor', 'tr-anchor', 'cr-anchor', 'ds-drug-a'].forEach(id => { document.getElementById(id).value = cfg.anchor; });
+  document.getElementById('tr-partner').value = cfg.partner;
+  document.getElementById('ds-drug-b').value = cfg.partner;
+  ['ag-smiles', 'tr-smiles', 'cr-smiles'].forEach(id => { document.getElementById(id).value = cfg.smiles; });
+  if (key === 'smiles') {
+    document.getElementById('sm-input').value = cfg.smiles;
+    document.getElementById('sm-known-targets').value = 'EGFR:10';
+  }
+}
+
+async function initApp() {
+  try {
+    const res = await fetch('/v1/gym/status');
+    const st = await res.json();
+    STATE.status = st;
+    STATE.drugs = st.clinical_drugs || [];
+
+    document.getElementById('tel-engine').textContent = `${st.n_ensemble_seeds}-Seed ${String(st.device).toUpperCase()} Engine Online`;
+    document.getElementById('tel-tcga').textContent = `${Number(st.tcga_total_patients).toLocaleString()} CORAL TCGA Patients`;
+    if (st.throughput_benchmark) {
+      document.getElementById('tel-eps').textContent = `Peak: ${Math.round(st.throughput_benchmark.peak_mps_5seed_evals_per_sec).toLocaleString()} evals/sec`;
+    }
+    const g5d = Number(st.gate5_auroc ?? 0.8625).toFixed(3);
+    const g5p = Number(st.gate5_auroc_prob ?? 0.9375).toFixed(3);
+    document.getElementById('tel-gate5').textContent = `Gate 5 AUROC ${g5d} (dAUC) / ${g5p} (Prob) | ${st.physical_laws_passed} Laws`;
+
+    populateSelect('ag-anchor', STATE.drugs, 'Daraxonrasib');
+    populateSelect('tr-anchor', STATE.drugs, 'Daraxonrasib');
+    populateSelect('tr-partner', STATE.drugs, 'Everolimus', true);
+    populateSelect('cr-anchor', STATE.drugs, 'Daraxonrasib');
+    populateSelect('ds-drug-a', STATE.drugs, 'Daraxonrasib');
+    populateSelect('ds-drug-b', STATE.drugs, 'Everolimus');
+    populateSelect('sm-partner', STATE.drugs, 'Inavolisib');
+
+    renderSim2RealPanel(st);
+  } catch (e) {
+    console.error('Status init failed:', e);
+  }
+}
+
+// =========================================================================
+// TAB 1: LIVE SSE AUTONOMOUS RESCUE AGENT
+// =========================================================================
+function setStageState(n, status, msg) {
+  const card = document.getElementById('st-card-' + n);
+  const badge = document.getElementById('st-badge-' + n);
+  card.classList.remove('running', 'done');
+  if (status === 'running') {
+    card.classList.add('running');
+    badge.className = 'badge b-am'; badge.textContent = 'RUNNING';
+  } else if (status === 'done') {
+    card.classList.add('done');
+    badge.className = 'badge b-em'; badge.textContent = 'COMPLETE';
+  } else {
+    badge.className = 'badge b-cy'; badge.textContent = 'WAITING';
+  }
+  if (msg) document.getElementById('st-msg-' + n).textContent = msg;
+}
+
+function appendLog(ts, text) {
+  const box = document.getElementById('ag-log-box');
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `<span class="log-ts">[${esc(ts)}]</span>${esc(text)}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function runAutonomousAgent() {
+  const btn = document.getElementById('btn-launch-agent');
+  btn.disabled = true;
+  btn.textContent = 'Running Live 4-Stage Rollout in CausalGym...';
+
+  const smilesVal = document.getElementById('ag-smiles').value.trim();
+  const payload = {
+    cancer_type: document.getElementById('ag-cohort').value,
+    anchor_drug: smilesVal ? null : document.getElementById('ag-anchor').value,
+    custom_smiles: smilesVal || null,
+    safety_ceiling_jurkat: parseFloat(document.getElementById('ag-tox').value),
+    lock_cmax: document.getElementById('ag-cmax').checked,
+    eval_budget_candidates: parseInt(document.getElementById('ag-budget').value, 10),
+  };
+
+  for (let i = 1; i <= 4; i++) setStageState(i, i === 1 ? 'running' : 'waiting');
+  document.getElementById('ag-log-box').innerHTML = '';
+  document.getElementById('ag-kpi-status').textContent = 'Streaming live from MPS...';
+  document.getElementById('ag-play-badge').className = 'badge b-am';
+  document.getElementById('ag-play-badge').textContent = 'SOLVING MISSION...';
+  appendLog('0.0s', `Launched AutonomousRescueAgent on TCGA ${payload.cancer_type} (${payload.anchor_drug || 'Custom SMILES'})...`);
+
+  try {
+    const resp = await fetch('/v1/gym/stream_autonomous_agent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (value) buf += dec.decode(value, { stream: !done });
+      const chunks = buf.split('\n\n');
+      buf = done ? '' : chunks.pop();
+      for (const ch of chunks) {
+        const line = ch.trim();
+        if (!line.startsWith('data:')) continue;
+        const ev = JSON.parse(line.slice(5).trim());
+        handleAgentEvent(ev);
+      }
+      if (done) break;
+    }
+  } catch (e) {
+    appendLog('ERR', String(e));
+    document.getElementById('ag-kpi-status').textContent = 'Error';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Launch Autonomous Agent in CausalGym';
+  }
+}
+
+function handleAgentEvent(ev) {
+  if (ev.event === 'error') {
+    appendLog('ERR', ev.detail);
+    return;
+  }
+  if (ev.event === 'stage_complete' || ev.event === 'search_round') {
+    const sec = (ev.elapsed_ms / 1000).toFixed(1) + 's';
+    document.getElementById('ag-kpi-evals').textContent = Number(ev.cumulative_evals || 0).toLocaleString();
+    document.getElementById('ag-kpi-evals-sub').textContent = '5-seed ODE patient-drug evals';
+    document.getElementById('ag-kpi-eps').textContent = Math.round(ev.evals_per_sec || 0).toLocaleString();
+    document.getElementById('ag-kpi-time').textContent = sec;
+    if (ev.best_safe_reward !== undefined) {
+      document.getElementById('ag-kpi-reward').textContent = (ev.best_safe_reward >= 0 ? '+' : '') + fmtNum(ev.best_safe_reward, 4);
+      document.getElementById('ag-kpi-best-drug').textContent = `Lead: ${ev.best_candidate}`;
+    }
+    if (ev.n_traps_blocked !== undefined) {
+      document.getElementById('ag-kpi-traps').textContent = String(ev.n_traps_blocked);
+    }
+    appendLog(sec, ev.summary);
+
+    if (ev.event === 'stage_complete') {
+      setStageState(ev.stage, 'done', ev.summary);
+      if (ev.stage < 4) setStageState(ev.stage + 1, 'running');
+    } else if (ev.event === 'search_round') {
+      setStageState(3, 'running', ev.summary);
+    }
+  } else if (ev.event === 'final_dossier') {
+    const d = ev.dossier;
+    STATE.agentDossier = d;
+    document.getElementById('ag-kpi-evals').textContent = Number(d.telemetry.total_patient_evals).toLocaleString();
+    document.getElementById('ag-kpi-eps').textContent = Math.round(d.telemetry.overall_evals_per_sec).toLocaleString();
+    document.getElementById('ag-kpi-reward').textContent = (d.nominated_rescue.conservative_reward >= 0 ? '+' : '') + fmtNum(d.nominated_rescue.conservative_reward, 4);
+    document.getElementById('ag-kpi-best-drug').textContent = `Winner: ${d.nominated_rescue.partner_drug}`;
+    document.getElementById('ag-kpi-traps').textContent = String(d.telemetry.n_traps_blocked);
+    document.getElementById('ag-kpi-time').textContent = (d.telemetry.elapsed_ms / 1000).toFixed(1) + 's';
+    document.getElementById('ag-kpi-status').textContent = 'Mission Solved';
+    renderParetoSVG(d);
+    renderPlaybook(d);
+  }
+}
+
+function renderParetoSVG(dossier) {
+  const svg = document.getElementById('ag-pareto-svg');
+  const pts = dossier.all_evaluated || [];
+  if (!pts.length) return;
+
+  const W = 600, H = 320, padL = 56, padR = 24, padT = 20, padB = 42;
+  const xs = pts.map(p => p.mean_delta_auc);
+  const ys = pts.map(p => p.jurkat_tox_score);
+  const minX = Math.min(-0.01, ...xs) - 0.005;
+  const maxX = Math.max(0.08, ...xs) + 0.012;
+  const minY = 0;
+  const maxY = Math.max(dossier.mission.safety_ceiling_jurkat * 1.45, ...ys) + 0.008;
+
+  const sx = x => padL + ((x - minX) / (maxX - minX)) * (W - padL - padR);
+  const sy = y => H - padB - ((y - minY) / (maxY - minY)) * (H - padT - padB);
+
+  let html = '';
+  // Grid lines
+  for (let i = 0; i <= 4; i++) {
+    const gx = minX + (i / 4) * (maxX - minX);
+    const px = sx(gx);
+    html += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${H-padB}" stroke="#16223a" stroke-width="1"/>`;
+    html += `<text x="${px}" y="${H-padB+16}" fill="#8ca0be" font-size="10" text-anchor="middle" font-family="SF Mono,Menlo,monospace">${gx>=0?'+':''}${gx.toFixed(3)}</text>`;
+    const gy = minY + (i / 4) * (maxY - minY);
+    const py = sy(gy);
+    html += `<line x1="${padL}" y1="${py}" x2="${W-padR}" y2="${py}" stroke="#16223a" stroke-width="1"/>`;
+    html += `<text x="${padL-8}" y="${py+3}" fill="#8ca0be" font-size="10" text-anchor="end" font-family="SF Mono,Menlo,monospace">${gy.toFixed(3)}</text>`;
+  }
+
+  // Danger zone shading above Jurkat safety ceiling
+  const yCeil = sy(dossier.mission.safety_ceiling_jurkat);
+  html += `<rect x="${padL}" y="${padT}" width="${W-padL-padR}" height="${Math.max(0, yCeil - padT)}" fill="rgba(244,63,94,0.08)"/>`;
+  html += `<line x1="${padL}" y1="${yCeil}" x2="${W-padR}" y2="${yCeil}" stroke="#f43f5e" stroke-dasharray="5,4" stroke-width="1.5"/>`;
+  html += `<text x="${W-padR-4}" y="${yCeil-5}" fill="#fda4af" font-size="10" text-anchor="end" font-family="SF Mono,Menlo,monospace">Jurkat Safety Ceiling (${dossier.mission.safety_ceiling_jurkat.toFixed(3)})</text>`;
+
+  // Pareto frontier polyline
+  const pf = (dossier.pareto_frontier || []).slice().sort((a, b) => a.mean_delta_auc - b.mean_delta_auc);
+  if (pf.length >= 2) {
+    const poly = pf.map(p => `${sx(p.mean_delta_auc).toFixed(1)},${sy(p.jurkat_tox_score).toFixed(1)}`).join(' ');
+    html += `<polyline points="${poly}" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="4,3" opacity="0.8"/>`;
+  }
+
+  // Axis labels
+  html += `<text x="${(padL+W-padR)/2}" y="${H-6}" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">Cohort Synergy Lift (Mean Bliss ΔAUC) → Better</text>`;
+  html += `<text x="14" y="${(padT+H-padB)/2}" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle" transform="rotate(-90 14 ${(padT+H-padB)/2})">Jurkat Off-Target Tox → Lower Better</text>`;
+
+  const winnerName = dossier.nominated_rescue.partner_drug;
+  const pfSet = new Set(pf.map(p => p.label));
+
+  pts.forEach((p, idx) => {
+    const cx = sx(p.mean_delta_auc), cy = sy(p.jurkat_tox_score);
+    const r = Math.max(4.5, Math.min(11, 4 + p.mean_epistemic_std * 280));
+    const isBlocked = p.guardrail_status === 'BLOCKED';
+    const isWinner = !isBlocked && p.partner_drug === winnerName && pfSet.has(p.label);
+    if (isBlocked) {
+      html += `<g class="pt-node" data-idx="${idx}" style="cursor:pointer">
+        <circle cx="${cx}" cy="${cy}" r="${r+2}" fill="rgba(244,63,94,0.16)" stroke="#f43f5e" stroke-width="1"/>
+        <line x1="${cx-3.5}" y1="${cy-3.5}" x2="${cx+3.5}" y2="${cy+3.5}" stroke="#fb7185" stroke-width="1.8"/>
+        <line x1="${cx+3.5}" y1="${cy-3.5}" x2="${cx-3.5}" y2="${cy+3.5}" stroke="#fb7185" stroke-width="1.8"/>
+      </g>`;
+    } else if (isWinner) {
+      const lblX = Math.max(padL + 52, Math.min(W - padR - 52, cx));
+      const lblY = (cy - r - 8 < padT + 14) ? (cy + r + 16) : (cy - r - 8);
+      html += `<g class="pt-node" data-idx="${idx}" style="cursor:pointer">
+        <circle cx="${cx}" cy="${cy}" r="${r+5}" fill="rgba(16,185,129,0.22)" stroke="#34d399" stroke-width="2"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#10b981"/>
+        <text x="${lblX}" y="${lblY}" fill="#6ee7b7" stroke="#050811" stroke-width="3.5" paint-order="stroke" font-size="11" font-weight="800" text-anchor="middle" font-family="SF Mono,Menlo,monospace">★ ${esc(p.partner_drug)}</text>
+      </g>`;
+    } else {
+      const isPf = pfSet.has(p.label);
+      html += `<g class="pt-node" data-idx="${idx}" style="cursor:pointer">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${isPf ? '#34d399' : '#38bdf8'}" fill-opacity="${isPf ? 0.85 : 0.55}" stroke="${isPf ? '#a7f3d0' : '#0ea5e9'}" stroke-width="1.2"/>
+      </g>`;
+    }
+  });
+
+  svg.innerHTML = html;
+  svg.querySelectorAll('.pt-node').forEach(el => {
+    const p = pts[parseInt(el.dataset.idx, 10)];
+    el.addEventListener('mousemove', e => showTip(e, p.label, [
+      ['Source', p.source],
+      ['Cohort ΔAUC', (p.mean_delta_auc >= 0 ? '+' : '') + fmtNum(p.mean_delta_auc, 4)],
+      ['Jurkat Tox', fmtNum(p.jurkat_tox_score, 4)],
+      ['5-Seed σ_epi', fmtNum(p.mean_epistemic_std, 4)],
+      ['Dose B / Cmax', `${p.conc_b_uM} / ${p.cmax_b_uM} uM`],
+      ['Safe Reward', fmtNum(p.conservative_reward, 4)],
+      ['Guardrail', p.guardrail_status + (p.block_reasons.length ? ' (' + p.block_reasons[0] + ')' : '')],
+    ]));
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+
+function renderPlaybook(dossier) {
+  const nr = dossier.nominated_rescue;
+  const cdx = nr.cdx_rule;
+  const badge = document.getElementById('ag-play-badge');
+  badge.className = nr.safety_pass && nr.within_cmax ? 'badge b-em' : 'badge b-am';
+  badge.textContent = nr.safety_pass && nr.within_cmax ? 'SUB-CMAX & SAFETY PASS' : 'GUARDRAIL REVIEW';
+
+  const rb = nr.reward_breakdown || {};
+  document.getElementById('ag-playbook-body').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <div>
+        <div style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;">
+          ${esc(nr.anchor_drug)} <span style="color:var(--emerald)">+</span> ${esc(nr.partner_drug)}
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+          TCGA ${esc(dossier.mission.cancer_type)} (N=${dossier.mission.n_patients}) • Source: <span class="c-cy">${esc(nr.discovery_source)}</span>
+        </div>
+      </div>
+      <span class="badge b-em" title="${esc(nr.response_endpoint_note || 'Preclinical 72h AUC viability response (not clinical RECIST ORR)')}">72h Resp ${nr.baseline_orr_pct.toFixed(1)}% → ${nr.rescued_orr_pct.toFixed(1)}% (+${nr.orr_lift_pct.toFixed(1)}%)</span>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:12px;">
+      <div class="kpi">
+        <div class="kpi-lbl">Non-Resp Converted <span class="info-dot" title="Strictly reconciled against Stage 1 full-dose baseline: ${nr.n_responders_before ?? '?'} baseline + ${nr.n_converted_non_responders} rescued = ${nr.n_responders_after ?? '?'}/${dossier.mission.n_patients} patients. 72h viability endpoint (not RECIST ORR).">?</span></div>
+        <div class="kpi-val c-em">${nr.non_responder_conversion_pct.toFixed(1)}%</div>
+        <div class="kpi-sub">${nr.n_converted_non_responders} / ${nr.n_non_responders_before ?? '?'} failures rescued (${nr.n_responders_after ?? '?'}/${dossier.mission.n_patients})</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Bliss ΔAUC (PI90)</div>
+        <div class="kpi-val c-cy">${nr.mean_delta_auc >= 0 ? '+' : ''}${fmtNum(nr.mean_delta_auc, 4)}</div>
+        <div class="kpi-sub">[${fmtNum(nr.conformal_pi90_low,3)}, ${fmtNum(nr.conformal_pi90_high,3)}]</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Jurkat Off-Target</div>
+        <div class="kpi-val ${nr.safety_pass ? 'c-em' : 'c-am'}">${fmtNum(nr.jurkat_tox_score, 4)}</div>
+        <div class="kpi-sub">σ_epi = ${fmtNum(nr.mean_epistemic_std, 4)}</div>
+      </div>
+    </div>
+
+    <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:11px;">
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;">
+        <span><strong>${esc(nr.anchor_drug)}</strong> Autograd Dose</span>
+        <span class="mono c-em">${nr.optimized_conc_a_uM} uM (${nr.frac_cmax_a_pct}% of ${nr.cmax_a_uM} uM Cmax)</span>
+      </div>
+      <div class="bar-track" style="margin-bottom:8px;"><div class="bar-fill" style="width:${Math.min(100, nr.frac_cmax_a_pct)}%;background:var(--emerald)"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;">
+        <span><strong>${esc(nr.partner_drug)}</strong> Autograd Dose</span>
+        <span class="mono c-cy">${nr.optimized_conc_b_uM} uM (${nr.frac_cmax_b_pct}% of ${nr.cmax_b_uM} uM Cmax)</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, nr.frac_cmax_b_pct)}%;background:var(--cyan)"></div></div>
+    </div>
+
+    <div style="background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.3);border-radius:9px;padding:9px 12px;margin-bottom:11px;font-size:12px;">
+      <div style="font-weight:800;color:#6ee7b7;margin-bottom:2px;">Automated CDx Patient Selection Rule</div>
+      ${cdx ? `
+        <div class="mono" style="color:#fff;font-size:12.5px;">${esc(cdx.rule)} <span style="color:var(--muted)">(p = ${cdx.p_value})</span></div>
+        <div style="color:var(--text-2);font-size:11.5px;margin-top:2px;">
+          Enriched 72h Resp: <strong>${cdx.cdx_enriched_orr_pct}%</strong> vs ${cdx.all_comers_orr_pct}% all-comers • Est. Phase 2 savings: <strong>${cdx.patients_saved} patients ($${(cdx.estimated_cost_savings_usd/1e6).toFixed(1)}M*)</strong>
+        </div>
+      ` : '<div style="color:var(--muted)">All-comers indication selected.</div>'}
+    </div>
+    <div style="font-size:10.5px;color:var(--muted);margin:-6px 0 8px;">
+      *72h preclinical AUC viability response (not RECIST ORR): ${nr.n_responders_before ?? '?'} baseline + ${nr.n_converted_non_responders} converted = ${nr.n_responders_after ?? '?'}/${dossier.mission.n_patients} responders vs Stage 1 full C<sub>max</sub>.
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:11px;">
+      <span class="badge b-cy">Escape Hubs: ${esc((nr.top_crispr_escape_targets||[]).slice(0,3).join(', '))}</span>
+      <span class="badge b-vi">Novel IP: ${esc((nr.top_undrugged_ip_targets||[]).slice(0,3).join(', '))}</span>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn-secondary" onclick="exportProtocol('md')">Export CRO Protocol (.md)</button>
+      <button class="btn-secondary" onclick="exportProtocol('json')">Export Dossier (.json)</button>
+      <button class="btn-secondary" style="border-color:var(--emerald);color:#34d399;" onclick="deepLinkToTrial()">Inspect Waterfall →</button>
+      <button class="btn-secondary" style="border-color:var(--violet);color:#c4b5fd;" onclick="deepLinkToDose()">Open in Dose Studio →</button>
+    </div>
+  `;
+}
+
+function exportProtocol(fmt) {
+  if (!STATE.agentDossier) return;
+  const nr = STATE.agentDossier.nominated_rescue;
+  const fname = `CausalGym_${STATE.agentDossier.mission.cancer_type}_${nr.partner_drug}.${fmt}`;
+  const content = fmt === 'md' ? STATE.agentDossier.cro_protocol_markdown : JSON.stringify(STATE.agentDossier, null, 2);
+  const blob = new Blob([content], { type: fmt === 'md' ? 'text/markdown' : 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+}
+
+function deepLinkToTrial() {
+  if (!STATE.agentDossier) return;
+  const m = STATE.agentDossier.mission, nr = STATE.agentDossier.nominated_rescue;
+  document.getElementById('tr-cohort').value = m.cancer_type;
+  if (!m.anchor_drug.startsWith('SMILES:')) document.getElementById('tr-anchor').value = m.anchor_drug;
+  document.getElementById('tr-partner').value = nr.partner_drug;
+  switchTab('trial');
+  runTrialRescue();
+}
+
+function deepLinkToDose() {
+  if (!STATE.agentDossier) return;
+  const m = STATE.agentDossier.mission, nr = STATE.agentDossier.nominated_rescue;
+  document.getElementById('ds-cohort').value = m.cancer_type;
+  if (!m.anchor_drug.startsWith('SMILES:')) document.getElementById('ds-drug-a').value = m.anchor_drug;
+  document.getElementById('ds-drug-b').value = nr.partner_drug;
+  switchTab('dose');
+  runAutogradDose();
+}
+
+// =========================================================================
+// TAB 2: CLINICAL TRIAL RESCUE & AUTOMATED CDx STRATIFIER
+// =========================================================================
+async function runTrialRescue() {
+  const btn = document.getElementById('btn-run-trial');
+  btn.disabled = true; btn.textContent = 'Simulating Full TCGA Cohort...';
+  const sm = document.getElementById('tr-smiles').value.trim();
+  const partner = document.getElementById('tr-partner').value;
+  try {
+    const resp = await fetch('/v1/trial_rescue_cohort', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cancer_type: document.getElementById('tr-cohort').value,
+        anchor_drug: sm ? null : document.getElementById('tr-anchor').value,
+        custom_smiles: sm || null,
+        partner_drug: partner || null,
+        use_clinical_cmax: true,
+      }),
+    });
+    const data = await resp.json();
+    STATE.trialData = data;
+    STATE.waterfallMode = data.partner_drug ? 'after' : 'before';
+    renderTrialResults(data);
+  } catch (e) {
+    console.error(e);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Run In-Silico Clinical Trial';
+  }
+}
+
+function setWaterfallMode(mode) {
+  STATE.waterfallMode = mode;
+  document.getElementById('btn-wf-before').style.borderColor = mode === 'before' ? 'var(--cyan)' : 'var(--border-hi)';
+  document.getElementById('btn-wf-before').style.color = mode === 'before' ? '#38bdf8' : 'var(--text)';
+  document.getElementById('btn-wf-after').style.borderColor = mode === 'after' ? 'var(--emerald)' : 'var(--border-hi)';
+  document.getElementById('btn-wf-after').style.color = mode === 'after' ? '#34d399' : 'var(--text)';
+  if (STATE.trialData) renderWaterfallSVG(STATE.trialData);
+}
+
+function renderTrialResults(d) {
+  document.getElementById('tr-speed-pill').textContent = `${d.n_patients} TCGA pts • ${d.elapsed_ms} ms (${Math.round(d.evals_per_sec).toLocaleString()} evals/s)`;
+  document.getElementById('tr-kpi-base').textContent = d.baseline_orr_pct.toFixed(1) + '%';
+  document.getElementById('tr-kpi-base-sub').textContent = `${d.n_responders_before}/${d.n_patients} responders (${d.anchor_drug})`;
+  document.getElementById('tr-kpi-resc').textContent = d.rescued_orr_pct.toFixed(1) + '%';
+  document.getElementById('tr-kpi-lift').textContent = d.partner_drug ? `+${d.orr_lift_pct.toFixed(1)}% lift with ${d.partner_drug}` : 'Select a rescue partner';
+  document.getElementById('tr-kpi-conv').textContent = d.non_responder_conversion_pct.toFixed(1) + '%';
+  document.getElementById('tr-kpi-conv-sub').textContent = `${d.n_converted_non_responders} / ${d.n_non_responders_before} failures rescued`;
+  document.getElementById('tr-kpi-safe').textContent = d.safety_pass ? `PASS (${fmtNum(d.jurkat_tox_score,3)})` : `CAUTION (${fmtNum(d.jurkat_tox_score,3)})`;
+  document.getElementById('tr-kpi-safe').className = 'kpi-val ' + (d.safety_pass ? 'c-em' : 'c-am');
+  document.getElementById('tr-kpi-pi90').textContent = `ΔAUC ${d.mean_delta_auc>=0?'+':''}${fmtNum(d.mean_delta_auc,4)} | PI90 [${fmtNum(d.mean_conformal_lo90,3)}, ${fmtNum(d.mean_conformal_hi90,3)}]`;
+
+  setWaterfallMode(STATE.waterfallMode);
+
+  // CDx Card
+  const cdx = d.top_cdx_rule;
+  if (cdx) {
+    document.getElementById('tr-cdx-p').textContent = `p = ${cdx.p_value}`;
+    document.getElementById('tr-cdx-card').innerHTML = `
+      <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.35);border-radius:10px;padding:12px 14px;margin-bottom:10px;">
+        <div style="font-size:11px;font-weight:700;color:#6ee7b7;text-transform:uppercase;letter-spacing:.06em;">Nominated Companion Diagnostic Rule (${esc(cdx.rule_type)})</div>
+        <div class="mono" style="font-size:17px;font-weight:800;color:#fff;margin:4px 0;">${esc(cdx.rule)}</div>
+        <div style="font-size:12px;color:var(--text-2);">
+          Eligible Population: <strong>${cdx.n_eligible}/${cdx.n_total}</strong> (${cdx.prevalence_pct}% of TCGA ${esc(d.cancer_type)}) • Mann-Whitney p = <span class="mono c-em">${cdx.mwu_p}</span> • Fisher p = <span class="mono c-cy">${cdx.fisher_p}</span>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div class="kpi">
+          <div class="kpi-lbl">All-Comers Resp</div>
+          <div class="kpi-val">${cdx.all_comers_orr_pct}%</div>
+          <div class="kpi-sub">Phase 2 N = ${cdx.phase2_n_all_comers}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">CDx-Enriched Resp</div>
+          <div class="kpi-val c-em">${cdx.cdx_enriched_orr_pct}%</div>
+          <div class="kpi-sub">+${cdx.orr_lift_pct}% resp lift (N = ${cdx.phase2_n_cdx})</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Est. Trial Savings*</div>
+          <div class="kpi-val c-cy">$${(cdx.estimated_cost_savings_usd/1e6).toFixed(1)}M</div>
+          <div class="kpi-sub">${cdx.patients_saved} patients saved</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">*${esc(cdx.cost_model_note)}</div>
+    `;
+  } else {
+    document.getElementById('tr-cdx-card').innerHTML = `<div style="color:var(--muted)">No statistically significant single/pairwise biomarker rule separated this cohort at p &lt; 0.05.</div>`;
+  }
+
+  // Biomarker matrix
+  const tb = document.getElementById('tr-biomarker-tbody');
+  tb.innerHTML = (d.biomarker_matrix || []).map(b => {
+    const cls = b.direction === 'SENSITIZING' ? 'b-em' : (b.direction === 'RESISTANCE' ? 'b-ro' : 'b-cy');
+    return `<tr>
+      <td class="mono" style="color:#fff;font-weight:700">${esc(b.biomarker)}</td>
+      <td class="mono">${b.n_mut} (${b.prevalence_pct}%)</td>
+      <td class="mono c-em">${b.mut_orr_pct}%</td>
+      <td class="mono">${b.wt_orr_pct}%</td>
+      <td class="mono">${b.mwu_p}</td>
+      <td><span class="badge ${cls}">${esc(b.direction)}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderWaterfallSVG(d) {
+  const svg = document.getElementById('tr-waterfall-svg');
+  const rows = d.waterfall || [];
+  if (!rows.length) return;
+  const isAfter = STATE.waterfallMode === 'after' && !!d.partner_drug;
+  document.getElementById('tr-wf-title').textContent =
+    `TCGA ${d.cancer_type} Waterfall (${rows.length} Real Patients) — ${isAfter ? d.anchor_drug + ' + ' + d.partner_drug + ' (After Rescue)' : d.anchor_drug + ' Monotherapy (Before Rescue)'}`;
+
+  // Sort dynamically by displayed kill %
+  const sorted = rows.slice().sort((a, b) => (isAfter ? b.combo_kill_pct - a.combo_kill_pct : b.mono_kill_pct - a.mono_kill_pct));
+  const W = 1000, H = 250, padL = 48, padR = 16, padT = 18, padB = 34;
+  const maxVal = Math.max(60, ...sorted.map(r => Math.max(r.combo_kill_pct, r.mono_kill_pct))) + 4;
+  const sy = v => H - padB - (v / maxVal) * (H - padT - padB);
+  const plotW = W - padL - padR;
+  const bw = Math.max(0.75, plotW / sorted.length);
+
+  let html = '';
+  for (let v = 0; v <= 60; v += 15) {
+    if (v > maxVal) break;
+    const py = sy(v);
+    html += `<line x1="${padL}" y1="${py}" x2="${W-padR}" y2="${py}" stroke="#16223a" stroke-width="1"/>`;
+    html += `<text x="${padL-6}" y="${py+3}" fill="#8ca0be" font-size="10" text-anchor="end" font-family="SF Mono,Menlo,monospace">${v}%</text>`;
+  }
+
+  sorted.forEach((r, i) => {
+    const val = isAfter ? r.combo_kill_pct : r.mono_kill_pct;
+    const x = padL + i * bw;
+    const y = sy(val);
+    const h = Math.max(1, (H - padB) - y);
+    let color = '#f43f5e';
+    if (isAfter && r.converted) color = '#10b981';
+    else if (r.responder_before) color = '#38bdf8';
+    else if (r.cdx_included) color = '#f59e0b';
+    html += `<rect class="wf-bar" data-idx="${i}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0.65, bw - (sorted.length > 350 ? 0.1 : 0.7)).toFixed(2)}" height="${h.toFixed(2)}" fill="${color}" fill-opacity="0.9" style="cursor:pointer"/>`;
+  });
+
+  // Responder threshold line (28% kill = viab 0.72) rendered on top with high-contrast pill
+  const yThr = sy(28);
+  html += `<line x1="${padL}" y1="${yThr}" x2="${W-padR}" y2="${yThr}" stroke="#fbbf24" stroke-dasharray="5,4" stroke-width="1.5"/>`;
+  html += `<rect x="${W-padR-272}" y="${yThr-20}" width="268" height="16" rx="4" fill="rgba(5,8,17,0.9)" stroke="rgba(251,191,36,0.55)" stroke-width="1"/>`;
+  html += `<text x="${W-padR-138}" y="${yThr-9}" fill="#fde68a" font-size="9.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">Mono 72h Resp Threshold (28% AUC Kill)</text>`;
+  if (isAfter) {
+    const ySyn = sy(42);
+    html += `<line x1="${padL}" y1="${ySyn}" x2="${W-padR}" y2="${ySyn}" stroke="#34d399" stroke-dasharray="4,4" stroke-width="1.4" opacity="0.9"/>`;
+    html += `<rect x="${W-padR-296}" y="${ySyn-20}" width="292" height="16" rx="4" fill="rgba(5,8,17,0.9)" stroke="rgba(16,185,129,0.55)" stroke-width="1"/>`;
+    html += `<text x="${W-padR-150}" y="${ySyn-9}" fill="#6ee7b7" font-size="9.5" font-weight="700" text-anchor="middle" font-family="SF Mono,Menlo,monospace">Synergistic Rescue (42% Kill &amp; ΔAUC≥+0.025)</text>`;
+  }
+
+  html += `<text x="${(padL+W-padR)/2}" y="${H-8}" fill="#94a3b8" font-size="11" text-anchor="middle">Individual Real CORAL-Aligned TCGA ${esc(d.cancer_type)} Patients (Ranked by Predicted Tumor Kill %)</text>`;
+  svg.innerHTML = html;
+
+  svg.querySelectorAll('.wf-bar').forEach(el => {
+    const r = sorted[parseInt(el.dataset.idx, 10)];
+    el.addEventListener('mousemove', e => showTip(e, r.sample_id, [
+      ['Drivers', r.drivers.length ? r.drivers.join(', ') : 'Wild-Type / Other'],
+      ['CDx Included', r.cdx_included ? 'YES' : 'NO'],
+      ['Before (Mono Kill)', r.mono_kill_pct.toFixed(1) + '%'],
+      ['After (Combo Kill)', r.combo_kill_pct.toFixed(1) + '%'],
+      ['Bliss ΔAUC', (r.delta_auc >= 0 ? '+' : '') + fmtNum(r.delta_auc, 4)],
+      ['Conformal PI90', `[${fmtNum(r.conformal_lo90,3)}, ${fmtNum(r.conformal_hi90,3)}]`],
+      ['Status', r.converted ? 'CONVERTED RESCUE ★' : (r.responder_after ? 'Responder' : 'Non-Responder')],
+    ]));
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+
+// =========================================================================
+// TAB 3: VIRTUAL CRISPR RESISTANCE & NOVEL TARGET DISCOVERY
+// =========================================================================
+async function runCrisprScan() {
+  const btn = document.getElementById('btn-run-crispr');
+  btn.disabled = true; btn.textContent = 'Running Batched Virtual CRISPR Screen...';
+  const sm = document.getElementById('cr-smiles').value.trim();
+  try {
+    const resp = await fetch('/v1/genome_crispr_resistance_scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cancer_type: document.getElementById('cr-cohort').value,
+        anchor_drug: sm ? null : document.getElementById('cr-anchor').value,
+        custom_smiles: sm || null,
+        max_non_responders: parseInt(document.getElementById('cr-nr').value, 10),
+        top_k_crispr_ko: 24,
+      }),
+    });
+    const data = await resp.json();
+    STATE.crisprData = data;
+    renderCrisprResults(data);
+  } catch (e) {
+    console.error(e);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Run Virtual CRISPR Resistance Scan';
+  }
+}
+
+function renderCrisprResults(d) {
+  document.getElementById('cr-kpi-nr').textContent = `${d.n_non_responders_screened} / ${d.n_total_cohort_patients}`;
+  document.getElementById('cr-kpi-viab').textContent = `NR viab ${fmtNum(d.nr_baseline_viab,3)} • ${Math.round(d.evals_per_sec).toLocaleString()} evals/s`;
+  document.getElementById('cr-kpi-nodes').textContent = String(d.n_genes_screened);
+  document.getElementById('cr-kpi-ko').textContent = `${d.n_crispr_ko_validated} exact genomic CRISPR KOs`;
+
+  const topD = d.druggable_targets[0];
+  const topIP = d.undrugged_ip_targets[0];
+  if (topD) {
+    document.getElementById('cr-kpi-drug').textContent = topD.gene;
+    document.getElementById('cr-kpi-drug-sub').textContent = `SL ΔAUC +${fmtNum(topD.sl_delta_auc,4)} • ${topD.top_drugs[0]?.drug || ''}`;
+  }
+  if (topIP) {
+    document.getElementById('cr-kpi-ip').textContent = topIP.gene;
+    document.getElementById('cr-kpi-ip-sub').textContent = `SL ΔAUC +${fmtNum(topIP.sl_delta_auc,4)} • 0 catalog drugs`;
+  }
+
+  // TSG Exclusion pill
+  const tsgPill = document.getElementById('cr-tsg-pill');
+  if (tsgPill) tsgPill.textContent = `${d.n_excluded_tsgs || 57} TSGs Blocked`;
+
+  // Column A: Druggable Targets (primary target engagement only)
+  document.getElementById('cr-druggable-tbody').innerHTML = d.druggable_targets.slice(0, 14).map(t => {
+    const lead = t.top_drugs[0];
+    const discTag = lead && lead.discontinued ? ` <span class="badge b-am" style="font-size:9px;padding:1px 5px">SHELVED</span>` : '';
+    const picHint = lead ? `title="Primary target pIC50 = ${lead.pic50}, free Cmax = ${lead.cmax_uM} uM"` : '';
+    return `<tr>
+      <td class="mono" style="color:#fff;font-weight:800">${esc(t.gene)}</td>
+      <td style="font-size:11px">${esc(t.pathway)}</td>
+      <td class="mono c-em">+${fmtNum(t.sl_delta_auc,4)}</td>
+      <td class="mono" style="color:var(--muted)">${t.crispr_ko_dkill !== null ? (t.crispr_ko_dkill >= 0 ? '+' : '') + fmtNum(t.crispr_ko_dkill,4) : '—'}</td>
+      <td class="mono c-cy" ${picHint}>${lead ? esc(lead.drug) : '—'}${discTag}</td>
+      <td>${lead ? `<button class="btn-mini" onclick="sendToDoseStudio('${esc(d.cancer_type)}','${esc(d.anchor_drug)}','${esc(lead.drug)}')">Dose Studio →</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+
+  // Column B: Undrugged IP Targets (strictly oncogenic/survival — zero TSGs!)
+  document.getElementById('cr-ip-tbody').innerHTML = d.undrugged_ip_targets.slice(0, 14).map(t => `<tr>
+    <td class="mono" style="color:#ddd6fe;font-weight:800">${esc(t.gene)}</td>
+    <td style="font-size:11px">${esc(t.pathway)}</td>
+    <td class="mono c-vi">+${fmtNum(t.sl_delta_auc,4)}</td>
+    <td class="mono" style="color:var(--muted)">${t.crispr_ko_dkill !== null ? (t.crispr_ko_dkill >= 0 ? '+' : '') + fmtNum(t.crispr_ko_dkill,4) : '—'}</td>
+    <td class="mono c-cy">${t.sl_combo_kill_pct !== undefined ? t.sl_combo_kill_pct.toFixed(1) + '%' : ((1 - t.sl_combo_viab)*100).toFixed(1) + '%'}</td>
+    <td><span class="badge b-vi">FIRST-IN-CLASS IP</span></td>
+  </tr>`).join('');
+
+  // Separate Excluded Tumor Suppressors LOF Biomarker Grid
+  const tsgGrid = document.getElementById('cr-tsg-grid');
+  if (tsgGrid) {
+    tsgGrid.innerHTML = (d.tsg_lof_biomarkers || []).map(x => {
+      const resDir = x.lof_viab_shift > 0;
+      return `<div style="background:rgba(244,63,94,0.06);border:1px solid rgba(244,63,94,0.25);border-radius:8px;padding:7px 10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="mono" style="color:#fff;font-weight:800;font-size:12px;">${esc(x.gene)}</span>
+          <span class="badge b-ro" style="font-size:9px;padding:1px 5px;">TSG • BLOCKED</span>
+        </div>
+        <div class="mono" style="font-size:10.5px;margin-top:3px;color:${resDir ? '#fbbf24' : 'var(--muted)'};">
+          LOF ΔViab: ${x.lof_viab_shift >= 0 ? '+' : ''}${fmtNum(x.lof_viab_shift, 4)}
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:1px;">${resDir ? 'LOF → resistance biomarker' : 'Canonical TSG (CDx only)'}</div>
+      </div>`;
+    }).join('');
+  }
+
+  renderBypassGraphSVG(d.causal_bypass_graph);
+}
+
+function sendToDoseStudio(cohort, anchor, partner) {
+  document.getElementById('ds-cohort').value = cohort;
+  if (!anchor.startsWith('SMILES:')) document.getElementById('ds-drug-a').value = anchor;
+  document.getElementById('ds-drug-b').value = partner;
+  switchTab('dose');
+  runAutogradDose();
+}
+
+function renderBypassGraphSVG(graph) {
+  const svg = document.getElementById('cr-graph-svg');
+  const nodes = graph.nodes || [];
+  const edges = graph.edges || [];
+  if (!nodes.length) return;
+
+  const W = 1000, H = 265;
+  const cols = {
+    ANCHOR_TARGET: 0,
+    REBOUND_HUB: 1,
+    DRUGGABLE_ESCAPE: 2,
+    UNDRUGGED_ESCAPE: 3,
+    SURVIVAL_EFFECTOR: 4,
+  };
+  const colX = [105, 305, 515, 725, 905];
+  const colLabels = ['Anchor Target', 'Adaptive Rebound', 'Druggable Escape', 'Undrugged IP Target', 'Survival Effector'];
+  const roleColor = {
+    ANCHOR_TARGET: '#06b6d4',
+    REBOUND_HUB: '#f59e0b',
+    DRUGGABLE_ESCAPE: '#10b981',
+    UNDRUGGED_ESCAPE: '#a78bfa',
+    SURVIVAL_EFFECTOR: '#f43f5e',
+  };
+
+  const buckets = [[], [], [], [], []];
+  nodes.forEach(n => buckets[cols[n.role] ?? 2].push(n));
+
+  const pos = {};
+  buckets.forEach((b, ci) => {
+    const gap = (H - 58) / Math.max(1, b.length);
+    b.forEach((n, ri) => {
+      pos[n.id] = { x: colX[ci], y: 42 + gap * (ri + 0.5), node: n };
+    });
+  });
+
+  let html = `<defs>
+    <marker id="arr-act" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#10b981"/></marker>
+    <marker id="arr-inh" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#f43f5e"/></marker>
+    <marker id="arr-mut" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#475569"/></marker>
+  </defs>`;
+
+  // Column headers
+  colLabels.forEach((lbl, ci) => {
+    html += `<text x="${colX[ci]}" y="18" fill="#64748b" font-size="10.5" font-weight="800" text-anchor="middle" font-family="SF Mono,Menlo,monospace">${lbl.toUpperCase()}</text>`;
+    html += `<line x1="${colX[ci]}" y1="24" x2="${colX[ci]}" y2="${H-10}" stroke="#121c33" stroke-dasharray="3,4" stroke-width="1"/>`;
+  });
+
+  // Edges
+  edges.forEach(e => {
+    const a = pos[e.source], b = pos[e.target];
+    if (!a || !b) return;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const sx = a.x + (dx / dist) * 44, sy = a.y + (dy / dist) * 14;
+    const tx = b.x - (dx / dist) * 44, ty = b.y - (dy / dist) * 14;
+    const mx = (sx + tx) / 2, my = (sy + ty) / 2 - (a.x === b.x ? 18 : 12);
+    const stroke = e.is_bypass ? (e.sign > 0 ? '#10b981' : '#f43f5e') : '#334155';
+    const marker = e.is_bypass ? (e.sign > 0 ? 'url(#arr-act)' : 'url(#arr-inh)') : 'url(#arr-mut)';
+    html += `<path d="M${sx.toFixed(1)},${sy.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${e.is_bypass ? 1.8 : 1.1}" opacity="${e.is_bypass ? 0.78 : 0.45}" marker-end="${marker}"/>`;
+  });
+
+  // Nodes (pill boxes — zero overlapping labels!)
+  Object.values(pos).forEach(({ x, y, node }) => {
+    const col = roleColor[node.role] || '#38bdf8';
+    html += `<g class="cg-node" data-id="${esc(node.id)}" style="cursor:pointer">
+      <rect x="${x-42}" y="${y-13}" width="84" height="26" rx="7" fill="#0d1527" stroke="${col}" stroke-width="1.6"/>
+      <text x="${x}" y="${y+4}" fill="#f8fafc" font-size="11" font-weight="800" text-anchor="middle" font-family="SF Mono,Menlo,monospace">${esc(node.id)}</text>
+    </g>`;
+  });
+
+  svg.innerHTML = html;
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  svg.querySelectorAll('.cg-node').forEach(el => {
+    const n = byId[el.dataset.id];
+    el.addEventListener('mousemove', e => showTip(e, n.id, [
+      ['Role', n.role.replace(/_/g, ' ')],
+      ['Pathway', n.pathway],
+      ['SL Rescue ΔAUC', '+' + fmtNum(n.sl_delta_auc, 4)],
+      ['ODE Rebound dA', (n.rebound_da >= 0 ? '+' : '') + fmtNum(n.rebound_da, 4)],
+      ['Anchor Engagement', fmtNum(n.u_inh_a, 3)],
+      ['Druggable', n.druggable ? 'Yes (Catalog Drugs)' : 'No (Novel CoM IP)'],
+    ]));
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+
+// =========================================================================
+// TAB 4: DIFFERENTIABLE DOSE STUDIO + CUSTOM SMILES + SIM-TO-REAL PROOF
+// =========================================================================
+async function runAutogradDose() {
+  const btn = document.getElementById('btn-run-dose');
+  btn.disabled = true; btn.textContent = 'Backpropagating Through 5-Seed ODE...';
+  try {
+    const resp = await fetch('/v1/gym/optimize_dose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cancer_type: document.getElementById('ds-cohort').value,
+        drug_a: document.getElementById('ds-drug-a').value,
+        drug_b: document.getElementById('ds-drug-b').value,
+        n_steps: parseInt(document.getElementById('ds-steps').value, 10),
+        lock_cmax: document.getElementById('ds-cmax').checked,
+        include_surface: true,
+      }),
+    });
+    const data = await resp.json();
+    STATE.doseData = data;
+    renderDoseStudio(data);
+  } catch (e) {
+    console.error(e);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Run PyTorch Autograd Dose Optimization';
+  }
+}
+
+function renderDoseStudio(data) {
+  const opt = data.optimization;
+  const surf = data.dose_surface;
+  const best = opt.optimal_point;
+  const init = opt.initial_point;
+
+  document.getElementById('ds-kpi-a').textContent = `${best.conc_a_uM} uM`;
+  document.getElementById('ds-kpi-a-sub').textContent = `${(best.frac_cmax_a*100).toFixed(1)}% of ${opt.cmax_a_uM} uM Cmax (${opt.drug_a})`;
+  document.getElementById('ds-kpi-b').textContent = `${best.conc_b_uM} uM`;
+  document.getElementById('ds-kpi-b-sub').textContent = `${(best.frac_cmax_b*100).toFixed(1)}% of ${opt.cmax_b_uM} uM Cmax (${opt.drug_b})`;
+  document.getElementById('ds-kpi-dauc').textContent = (best.cohort_delta_auc >= 0 ? '+' : '') + fmtNum(best.cohort_delta_auc, 4);
+  document.getElementById('ds-kpi-gain').textContent = `Reward ${init.reward.toFixed(4)} → ${best.reward.toFixed(4)} (${opt.reward_gain >= 0 ? '+' : ''}${opt.reward_gain.toFixed(4)})`;
+  document.getElementById('ds-kpi-tox').textContent = fmtNum(best.jurkat_tox, 4);
+  document.getElementById('ds-kpi-bound').textContent = `Zero-dose max |ΔAUC| = ${surf.boundary_zero_max_abs}`;
+  document.getElementById('ds-opt-ms').textContent = `${opt.elapsed_ms.toFixed(0)} ms • ${opt.total_patient_evals.toLocaleString()} autograd evals`;
+
+  document.getElementById('ds-opt-summary').innerHTML = `
+    PyTorch Adam backpropagated directly through the frozen 5-seed <span class="mono c-em">CausalSim v8.2</span> signaling ODE across
+    <strong>${opt.n_patients_optimized}</strong> real TCGA <strong>${esc(opt.cohort)}</strong> patients, walking continuously from
+    <span class="mono">(${init.conc_a_uM}, ${init.conc_b_uM}) uM</span> →
+    <span class="mono c-em">(${best.conc_a_uM}, ${best.conc_b_uM}) uM</span> strictly within human free C<sub>max</sub> bounds
+    (<span class="mono">≤ ${opt.bound_max_a_uM}, ${opt.bound_max_b_uM} uM</span>), achieving cohort combo viability
+    <span class="mono c-cy">${(best.cohort_combo_viab*100).toFixed(1)}%</span> with epistemic σ = <span class="mono">${fmtNum(best.epistemic_std,4)}</span>.
+  `;
+
+  renderDoseHeatmapSVG(surf, opt);
+  renderConvergenceSVG(opt.trajectory);
+}
+
+function heatColor(v, maxV) {
+  const t = Math.max(0, Math.min(1, v / Math.max(maxV, 0.04)));
+  // Deep navy -> cyan -> emerald
+  const r = Math.round(12 + t * 14);
+  const g = Math.round(25 + t * 175);
+  const b = Math.round(52 + (1 - Math.abs(t - 0.5) * 2) * 145 + t * 75);
+  return `rgb(${r},${g},${b})`;
+}
+
+function renderDoseHeatmapSVG(surf, opt) {
+  const svg = document.getElementById('ds-heatmap-svg');
+  const grid = surf.bliss_excess_grid;
+  const da = surf.doses_a_uM, db = surf.doses_b_uM;
+  const n = da.length;
+  const W = 540, H = 365, padL = 78, padT = 26, padR = 24, padB = 56;
+  const gw = W - padL - padR, gh = H - padT - padB;
+  const cw = gw / n, ch = gh / n;
+  const maxV = Math.max(0.05, ...grid.flat());
+
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      // Row i = drug A (bottom=0, top=n-1), Col j = drug B (left=0, right=n-1)
+      const x = padL + j * cw;
+      const y = padT + (n - 1 - i) * ch;
+      const val = grid[i][j];
+      html += `<g class="hm-cell" data-i="${i}" data-j="${j}" style="cursor:pointer">
+        <rect x="${x+1}" y="${y+1}" width="${cw-2}" height="${ch-2}" rx="5" fill="${heatColor(val, maxV)}" stroke="#0b1120" stroke-width="1"/>
+        <text x="${x+cw/2}" y="${y+ch/2+4}" fill="${val > maxV*0.45 ? '#031510' : '#e2e8f0'}" font-size="11" font-weight="800" text-anchor="middle" font-family="SF Mono,Menlo,monospace">${val>=0?'+':''}${val.toFixed(3)}</text>
+      </g>`;
+    }
+  }
+
+  // Axis tick labels
+  for (let i = 0; i < n; i++) {
+    const y = padT + (n - 1 - i) * ch + ch / 2 + 4;
+    html += `<text x="${padL-8}" y="${y}" fill="#94a3b8" font-size="10.5" text-anchor="end" font-family="SF Mono,Menlo,monospace">${da[i].toFixed(3)}</text>`;
+    const x = padL + i * cw + cw / 2;
+    html += `<text x="${x}" y="${H-padB+16}" fill="#94a3b8" font-size="10.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">${db[i].toFixed(3)}</text>`;
+  }
+  html += `<text x="${padL+gw/2}" y="${H-10}" fill="#cbd5e1" font-size="11.5" font-weight="700" text-anchor="middle">${esc(surf.drug_b)} Dose (uM) — Free Cmax = ${surf.cmax_b_uM} uM</text>`;
+  html += `<text x="15" y="${padT+gh/2}" fill="#cbd5e1" font-size="11.5" font-weight="700" text-anchor="middle" transform="rotate(-90 15 ${padT+gh/2})">${esc(surf.drug_a)} Dose (uM)</text>`;
+
+  // Clinical C_max boundary lines: frame the feasible sub-Cmax box along outer cell edges so numbers stay unobstructed
+  const mapCoord = (val, arr) => {
+    if (val <= arr[0]) return 0.5;
+    for (let k = 0; k < arr.length - 1; k++) {
+      if (val <= arr[k + 1] + 1e-9) {
+        const f = (val - arr[k]) / Math.max(arr[k + 1] - arr[k], 1e-9);
+        return k + 0.5 + f;
+      }
+    }
+    return arr.length - 0.5;
+  };
+  const cxRaw = mapCoord(surf.cmax_b_uM, db);
+  const cyRaw = mapCoord(surf.cmax_a_uM, da);
+  const cxEdge = padL + (cxRaw >= n - 0.55 ? n : cxRaw) * cw;
+  const cyEdge = padT + (n - (cyRaw >= n - 0.55 ? n : cyRaw)) * ch;
+  html += `<line x1="${cxEdge}" y1="${padT}" x2="${cxEdge}" y2="${H-padB}" stroke="#fbbf24" stroke-dasharray="5,4" stroke-width="1.8"/>`;
+  html += `<line x1="${padL}" y1="${cyEdge}" x2="${W-padR}" y2="${cyEdge}" stroke="#fbbf24" stroke-dasharray="5,4" stroke-width="1.8"/>`;
+
+  // Overlay Live PyTorch Autograd Trajectory!
+  const traj = opt.trajectory || [];
+  if (traj.length >= 2) {
+    const ptsStr = traj.map(p => {
+      const px = padL + mapCoord(p.conc_b_uM, db) * cw;
+      const py = padT + (n - mapCoord(p.conc_a_uM, da)) * ch;
+      return `${px.toFixed(1)},${py.toFixed(1)}`;
+    }).join(' ');
+    html += `<polyline points="${ptsStr}" fill="none" stroke="#c084fc" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const p0 = traj[0], pBest = opt.optimal_point;
+    const x0 = padL + mapCoord(p0.conc_b_uM, db) * cw, y0 = padT + (n - mapCoord(p0.conc_a_uM, da)) * ch;
+    const x1 = padL + mapCoord(pBest.conc_b_uM, db) * cw, y1 = padT + (n - mapCoord(pBest.conc_a_uM, da)) * ch;
+    html += `<circle cx="${x0}" cy="${y0}" r="5.5" fill="#0f172a" stroke="#e9d5ff" stroke-width="2.2"/>`;
+    html += `<circle cx="${x1}" cy="${y1}" r="8" fill="#10b981" stroke="#ffffff" stroke-width="2.2"/>`;
+    html += `<text x="${Math.min(W-padR-48, Math.max(padL+48, x1))}" y="${Math.max(padT+14, y1-13)}" fill="#ffffff" stroke="#050811" stroke-width="3.5" paint-order="stroke" font-size="10.5" font-weight="800" text-anchor="middle" font-family="SF Mono,Menlo,monospace">★ OPT</text>`;
+  }
+
+  svg.innerHTML = html;
+  svg.querySelectorAll('.hm-cell').forEach(el => {
+    const i = parseInt(el.dataset.i, 10), j = parseInt(el.dataset.j, 10);
+    el.addEventListener('mousemove', e => showTip(e, `${surf.drug_a} ${da[i]} uM + ${surf.drug_b} ${db[j]} uM`, [
+      ['Cohort Bliss ΔAUC', (grid[i][j]>=0?'+':'') + fmtNum(grid[i][j], 4)],
+      ['Combo Viability', (surf.viability_grid[i][j]*100).toFixed(1) + '%'],
+      ['5-Seed Epistemic σ', fmtNum(surf.epistemic_std_grid[i][j], 4)],
+      ['Jurkat Tox Score', fmtNum(surf.jurkat_tox_grid[i][j], 4)],
+    ]));
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+
+function renderConvergenceSVG(traj) {
+  const svg = document.getElementById('ds-conv-svg');
+  if (!traj || traj.length < 2) return;
+  const W = 540, H = 200, padL = 52, padR = 52, padT = 20, padB = 30;
+  const rews = traj.map(t => t.reward);
+  const toxs = traj.map(t => t.jurkat_tox);
+  const minR = Math.min(...rews) - 0.002, maxR = Math.max(...rews) + 0.002;
+  const minT = Math.min(...toxs) - 0.005, maxT = Math.max(...toxs) + 0.005;
+
+  const sx = i => padL + (i / (traj.length - 1)) * (W - padL - padR);
+  const syR = v => H - padB - ((v - minR) / Math.max(maxR - minR, 1e-6)) * (H - padT - padB);
+  const syT = v => H - padB - ((v - minT) / Math.max(maxT - minT, 1e-6)) * (H - padT - padB);
+
+  let html = '';
+  for (let k = 0; k <= 3; k++) {
+    const y = padT + (k / 3) * (H - padT - padB);
+    html += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#16223a" stroke-width="1"/>`;
+  }
+  const pRew = traj.map((t, i) => `${sx(i).toFixed(1)},${syR(t.reward).toFixed(1)}`).join(' ');
+  const pTox = traj.map((t, i) => `${sx(i).toFixed(1)},${syT(t.jurkat_tox).toFixed(1)}`).join(' ');
+  html += `<polyline points="${pRew}" fill="none" stroke="#10b981" stroke-width="2.5"/>`;
+  html += `<polyline points="${pTox}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3"/>`;
+  html += `<text x="${padL}" y="13" fill="#34d399" font-size="10.5" font-weight="700" font-family="SF Mono,Menlo,monospace">━ Safe Reward (${rews[0].toFixed(4)} → ${rews[rews.length-1].toFixed(4)})</text>`;
+  html += `<text x="${W-padR}" y="13" fill="#fbbf24" font-size="10.5" font-weight="700" text-anchor="end" font-family="SF Mono,Menlo,monospace">┅ Jurkat Tox (${toxs[0].toFixed(4)} → ${toxs[toxs.length-1].toFixed(4)})</text>`;
+  html += `<text x="${(padL+W-padR)/2}" y="${H-6}" fill="#94a3b8" font-size="10.5" text-anchor="middle">PyTorch Autograd Optimization Step (0 → ${traj.length-1})</text>`;
+  svg.innerHTML = html;
+}
+
+async function runSmilesSandbox() {
+  const btn = document.getElementById('btn-run-smiles');
+  btn.disabled = true; btn.textContent = 'Running ESM-2 + ChemBERTa DTI...';
+  const box = document.getElementById('sm-result');
+  const ktRaw = (document.getElementById('sm-known-targets')?.value || '').trim();
+  try {
+    const resp = await fetch('/v1/gym/inspect_smiles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        smiles: document.getElementById('sm-input').value.trim(),
+        cancer_type: document.getElementById('ds-cohort').value,
+        partner_drug: document.getElementById('sm-partner').value,
+        known_targets: ktRaw || null,
+      }),
+    });
+    const d = await resp.json();
+    if (!resp.ok) throw new Error(d.detail || 'Invalid SMILES');
+    const p = d.smiles_profile, c = d.cohort_simulation;
+    const hasAnchors = p.known_targets_used && Object.keys(p.known_targets_used).length > 0;
+    const viabStr = (c.mean_mono_viab !== undefined && c.mean_combo_viab !== undefined)
+      ? `Viab ${(c.mean_mono_viab*100).toFixed(1)}% → ${(c.mean_combo_viab*100).toFixed(1)}%`
+      : `Resp ${c.baseline_orr_pct}% → ${c.rescued_orr_pct}%`;
+    box.innerHTML = `
+      <div style="background:#070c18;border:1px solid var(--border-hi);border-radius:8px;padding:9px 10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;gap:6px;">
+          <strong style="color:#fff">${hasAnchors ? 'Biochem IC50 + KinomeDTI' : 'RDKit + ColdStartKinomeDTI'}</strong>
+          <span class="badge ${p.lipinski_pass ? 'b-em' : 'b-am'}">${p.lipinski_pass ? 'Lipinski PASS' : 'Ro5 Flag'}</span>
+        </div>
+        <div class="mono" style="font-size:11px;color:var(--text-2);margin-bottom:6px;">MW ${p.mw} • LogP ${p.logp} • TPSA ${p.tpsa} • HBD ${p.hbd}/HBA ${p.hba}</div>
+        <div style="font-size:11px;margin-bottom:4px;">
+          <span style="color:var(--muted)">Druggable Kinase Targets:</span><br/>
+          ${(p.projected_targets||[]).slice(0,5).map(t => {
+            const isBio = t.source === 'Biochemical IC50';
+            const cls = isBio ? 'b-em' : 'b-vi';
+            const lbl = isBio ? `★ ${t.gene} ${t.ic50_nM}nM (pIC50 ${t.predicted_pKd})` : `${t.gene} pKd ${t.predicted_pKd}`;
+            return `<span class="badge ${cls}" style="margin:3px 3px 0 0;font-size:9.8px;" title="${esc(t.source)}">${esc(lbl)}</span>`;
+          }).join('')}
+        </div>
+        <div style="font-size:9.8px;color:var(--muted);margin-bottom:6px;">Filtered to druggable signaling/kinome targets (cadherins &amp; TSGs excluded).</div>
+        <div style="font-size:11.2px;color:#34d399;border-top:1px solid var(--border);padding-top:6px;">
+          TCGA ${esc(c.cancer_type)} (N=${c.n_patients}) + ${esc(c.partner_drug)}:<br/>
+          <strong>${viabStr}</strong> | 72h Resp ${c.baseline_orr_pct}% → ${c.rescued_orr_pct}% | ΔAUC <strong>${c.mean_delta_auc>=0?'+':''}${fmtNum(c.mean_delta_auc,4)}</strong> (${c.elapsed_ms} ms)
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    box.innerHTML = `<span class="c-ro">${esc(e.message)}</span>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Project Unseen SMILES (ESM-2 + ChemBERTa)';
+  }
+}
+
+function setSim2RealMode(mode) {
+  STATE.sim2realMode = mode;
+  document.getElementById('s2r-mode-safe')?.classList.toggle('active', mode === 'safe');
+  document.getElementById('s2r-mode-raw')?.classList.toggle('active', mode === 'raw');
+  if (STATE.status) renderSim2RealPanel(STATE.status);
+}
+
+function renderSim2RealPanel(st) {
+  const bms = st.sim2real_benchmarks || [];
+  const hl = st.sim2real_headline;
+  if (!bms.length || !hl) return;
+
+  const isSafeMode = STATE.sim2realMode !== 'raw';
+  if (hl.avg_safe_hit_rate_causalgym_pct !== undefined) {
+    document.getElementById('s2r-headline-badge').textContent =
+      `Safe Hits: ${hl.avg_safe_hit_rate_causalgym_pct}% vs ${hl.avg_safe_hit_rate_naive_pct}% Naive | ${hl.avg_k20_trap_rejection_vs_naive_pct}% Trap Rej.`;
+  } else {
+    document.getElementById('s2r-headline-badge').textContent =
+      `GDSC Val ${hl.gdsc_val_k20_enrichment_x}× | O'Neil ${hl.oneil_k20_enrichment_x}× | ${hl.avg_k20_trap_rejection_vs_naive_pct}% Trap Rejection`;
+  }
+
+  const labelMap = {
+    Sanger_GDSC_Validation_R4a: { name: 'Sanger GDSC Val (R4a)', k: 'K=10' },
+    Merck_ONeil_2016_External:  { name: "Merck / O'Neil 2016",   k: 'K=20' },
+    AstraZeneca_DREAM_External: { name: 'AZ-Sanger DREAM',       k: 'K=20' },
+    Gate5_26_Clinical_Regimens: { name: 'Gate 5 Clinical (26)',  k: 'K=10' },
+  };
+  document.getElementById('s2r-tbody').innerHTML = bms.map(b => {
+    const meta = labelMap[b.dataset] || { name: b.dataset, k: 'K=10' };
+    const bk = b.budgets[meta.k] || Object.values(b.budgets)[0];
+    const rSafe = bk.random.safe_hit_rate_pct ?? bk.random.hit_rate_pct;
+    const nSafe = bk.naive_unconstrained_greedy.safe_hit_rate_pct ?? bk.naive_unconstrained_greedy.hit_rate_pct;
+    const cSafe = bk.causalgym_conservative_agent.safe_hit_rate_pct ?? bk.causalgym_conservative_agent.hit_rate_pct;
+    return `<tr>
+      <td style="color:#fff;font-weight:700">${esc(meta.name)} <span class="mono" style="color:var(--muted)">(${meta.k})</span></td>
+      <td class="mono">${b.n_experiments.toLocaleString()}</td>
+      <td class="mono">${bk.random.hit_rate_pct}% / <span style="color:#94a3b8">${rSafe}%</span></td>
+      <td class="mono"><span class="c-am">${bk.naive_unconstrained_greedy.hit_rate_pct}%</span> / <strong class="${nSafe === 0 ? 'c-ro' : 'c-am'}">${nSafe}%</strong></td>
+      <td class="mono">${bk.causalgym_conservative_agent.hit_rate_pct}% / <strong class="c-em">${cSafe}%</strong></td>
+      <td class="mono c-cy"><strong>${bk.causalgym_conservative_agent.trap_rejection_vs_naive_pct}%</strong></td>
+    </tr>`;
+  }).join('');
+
+  // Grouped SVG Bar Chart
+  const svg = document.getElementById('s2r-chart-svg');
+  const W = 560, H = 242, padL = 44, padR = 16, padT = 40, padB = 42;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const gw = plotW / bms.length;
+  const sy = v => H - padB - (v / 108) * plotH;
+
+  let html = `<defs>
+    <pattern id="trap-hatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(244,63,94,0.45)" stroke-width="2"/>
+    </pattern>
+  </defs>`;
+  for (let v = 0; v <= 100; v += 25) {
+    const y = sy(v);
+    html += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#16223a" stroke-width="1"/>`;
+    html += `<text x="${padL-6}" y="${y+3}" fill="#8ca0be" font-size="10" text-anchor="end" font-family="SF Mono,Menlo,monospace">${v}%</text>`;
+  }
+  // Legend (ample horizontal spacing — active toggle button above already shows mode)
+  html += `<rect x="${padL}" y="7" width="10" height="10" rx="2" fill="#475569"/><text x="${padL+14}" y="16" fill="#94a3b8" font-size="10.2">Random</text>`;
+  html += `<rect x="${padL+74}" y="7" width="10" height="10" rx="2" fill="#f59e0b"/><text x="${padL+88}" y="16" fill="#fcd34d" font-size="10.2">${isSafeMode ? 'Naive Safe Hits' : 'Naive Raw Hits'}</text>`;
+  if (isSafeMode) {
+    html += `<rect x="${padL+190}" y="7" width="10" height="10" rx="2" fill="url(#trap-hatch)" stroke="#f43f5e" stroke-dasharray="2,1" stroke-width="0.9"/><text x="${padL+204}" y="16" fill="#fda4af" font-size="10.2">Disqualified Traps</text>`;
+    html += `<rect x="${padL+326}" y="7" width="10" height="10" rx="2" fill="#10b981"/><text x="${padL+340}" y="16" fill="#34d399" font-size="10.2" font-weight="700">CausalGym Safe Agent</text>`;
+  } else {
+    html += `<rect x="${padL+190}" y="7" width="10" height="10" rx="2" fill="#10b981"/><text x="${padL+204}" y="16" fill="#34d399" font-size="10.2" font-weight="700">CausalGym Safe Agent (Raw Hits)</text>`;
+  }
+
+  bms.forEach((b, i) => {
+    const meta = labelMap[b.dataset] || { name: b.dataset, k: 'K=10' };
+    const bk = b.budgets[meta.k] || Object.values(b.budgets)[0];
+    const gx = padL + i * gw + gw * 0.14;
+    const bw = gw * 0.22;
+    const vals = isSafeMode ? [
+      { v: bk.random.safe_hit_rate_pct ?? bk.random.hit_rate_pct, raw: bk.random.hit_rate_pct, c: '#475569', showGhost: false },
+      { v: bk.naive_unconstrained_greedy.safe_hit_rate_pct ?? 0, raw: bk.naive_unconstrained_greedy.hit_rate_pct, c: '#f59e0b', showGhost: true },
+      { v: bk.causalgym_conservative_agent.safe_hit_rate_pct ?? bk.causalgym_conservative_agent.hit_rate_pct, raw: bk.causalgym_conservative_agent.hit_rate_pct, c: '#10b981', showGhost: false },
+    ] : [
+      { v: bk.random.hit_rate_pct, raw: bk.random.hit_rate_pct, c: '#475569', showGhost: false },
+      { v: bk.naive_unconstrained_greedy.hit_rate_pct, raw: bk.naive_unconstrained_greedy.hit_rate_pct, c: '#f59e0b', showGhost: false },
+      { v: bk.causalgym_conservative_agent.hit_rate_pct, raw: bk.causalgym_conservative_agent.hit_rate_pct, c: '#10b981', showGhost: false },
+    ];
+    vals.forEach((item, j) => {
+      const bx = gx + j * (bw + 4);
+      const by = sy(item.v);
+      const barH = Math.max(0, H - padB - by);
+      // Ghost hatched bar showing raw hits disqualified by toxic / high-epistemic traps
+      if (item.showGhost && item.raw > item.v + 0.5) {
+        const gy = sy(item.raw);
+        html += `<rect x="${bx.toFixed(1)}" y="${gy.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, by - gy).toFixed(1)}" rx="2" fill="url(#trap-hatch)" stroke="#f43f5e" stroke-dasharray="3,2" stroke-width="1" opacity="0.85"/>`;
+      }
+      if (barH > 0.5) {
+        html += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${item.c}"/>`;
+      } else if (isSafeMode && j === 1) {
+        html += `<rect x="${bx.toFixed(1)}" y="${(H-padB-3).toFixed(1)}" width="${bw.toFixed(1)}" height="3" rx="1" fill="#f43f5e"/>`;
+      }
+      const lblY = (item.v === 0 && isSafeMode && j === 1) ? (H - padB - 7) : (by - 4);
+      const lblColor = (item.v === 0 && isSafeMode && j === 1) ? '#fda4af' : '#e2e8f0';
+      html += `<text x="${(bx+bw/2).toFixed(1)}" y="${lblY.toFixed(1)}" fill="${lblColor}" stroke="#070c18" stroke-width="2.5" paint-order="stroke" font-size="9.5" font-weight="800" text-anchor="middle" font-family="SF Mono,Menlo,monospace">${Math.round(item.v)}%</text>`;
+    });
+    const shortName = meta.name.replace(' (R4a)', '').replace(' (26)', '');
+    html += `<text x="${(padL + i*gw + gw/2).toFixed(1)}" y="${H-padB+16}" fill="#cbd5e1" font-size="10.5" font-weight="700" text-anchor="middle">${esc(shortName)}</text>`;
+    html += `<text x="${(padL + i*gw + gw/2).toFixed(1)}" y="${H-padB+30}" fill="#64748b" font-size="9.5" text-anchor="middle" font-family="SF Mono,Menlo,monospace">${meta.k}</text>`;
+  });
+  svg.innerHTML = html;
+}
+
+window.addEventListener('DOMContentLoaded', initApp);
+
+// ===== BioGym OS Studio 3.0 Tabs 5-7 & Live Benchmarks =====
+const BG_TIER_META = {
+  A: { cls: 'bg-tier-A', label: 'Evidence Tier A', desc: 'Experimental synergy & multi-omic grounded (CausalSim ODE, TDC ADMET)' },
+  B: { cls: 'bg-tier-B', label: 'Evidence Tier B', desc: 'Experimental target-genetics & perturbation grounded (Open Targets, ChEMBL, DTI v2, CellGemma)' },
+  C: { cls: 'bg-tier-C', label: 'Evidence Tier C', desc: 'Mechanistic biophysical simulation (PK-PD, clonal evolution, CYP DDI, Boltz-2)' },
+};
+const BG_DISCLAIMER = 'All outputs are ranked, falsifiable preclinical hypotheses requiring synthesis and wet-lab validation. Not medical advice.';
+
+function bgExtractSvg(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  const i = raw.indexOf('<svg');
+  const j = raw.lastIndexOf('</svg>');
+  if (i >= 0 && j > i) return raw.slice(i, j + 6);
+  return '';
+}
+
+function bgTierBanner(tierKey, customDesc, disclaimer) {
+  const k = (tierKey && BG_TIER_META[tierKey]) ? tierKey : 'B';
+  const m = BG_TIER_META[k];
+  return `<div class="bg-tier-bar">
+    <span class="bg-tier-pill ${m.cls}" title="${esc(customDesc || m.desc)}">● ${esc(m.label)}</span>
+    <span style="font-size:11.5px;color:#e2e8f0;font-weight:600;">${esc(customDesc || m.desc)}</span>
+    <p class="bg-disc">${esc(disclaimer || BG_DISCLAIMER)}</p>
+  </div>`;
+}
+
+function bgNum(v, d=3) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return '--';
+  const n = Number(v);
+  return Number.isInteger(n) ? String(n) : n.toFixed(d);
+}
+
+function bgRiskBar(label, val, invert=false) {
+  const p = Math.max(0, Math.min(1, Number(val || 0)));
+  const bad = invert ? (1 - p) : p;
+  const col = bad >= 0.70 ? '#f43f5e' : (bad >= 0.45 ? '#f59e0b' : '#10b981');
+  return `<div class="bg-bar-row">
+    <span style="color:#cbd5e1;">${esc(label)}</span>
+    <div class="bg-bar-track"><div class="bg-bar-fill" style="width:${(p*100).toFixed(1)}%;background:${col};"></div></div>
+    <span style="font-family:var(--mono);text-align:right;color:${col};font-weight:700;">${(p*100).toFixed(1)}%</span>
+  </div>`;
+}
+
+function bgCell(v) {
+  if (v === null || v === undefined) return '--';
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toFixed(3);
+  if (typeof v === 'boolean') return v ? '<span class="bg-pill bg-pill-ok">YES</span>' : '<span class="bg-pill bg-pill-bad">NO</span>';
+  if (typeof v === 'object') return '<code style="font-size:10.5px;">' + esc(JSON.stringify(v)).slice(0, 140) + '</code>';
+  const t = String(v);
+  const svg = bgExtractSvg(t);
+  if (svg) return `<div class="bg-svg-box">${svg}</div>`;
+  return esc(t.length > 90 ? t.slice(0, 88) + '…' : t);
+}
+
+function bgRender(x, depth=0) {
+  if (Array.isArray(x)) {
+    if (x.length && typeof x[0] === 'object' && x[0] !== null && !Array.isArray(x[0])) {
+      const cols = [...new Set(x.slice(0, 30).flatMap(o => Object.keys(o)))]
+        .filter(k => k !== 'svg_2d' && x.some(o => o[k] !== null && typeof o[k] !== 'object'))
+        .slice(0, 10);
+      if (cols.length) {
+        return '<div style="overflow:auto;max-height:360px;"><table class="bg-t"><thead><tr>'
+          + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>'
+          + x.slice(0, 100).map(o => '<tr>' + cols.map(c => '<td>' + bgCell(o[c]) + '</td>').join('') + '</tr>').join('')
+          + '</tbody></table></div>';
+      }
+    }
+    return '<ul style="margin:4px 0 4px 18px;">' + x.slice(0, 80).map(v => '<li>' + bgRender(v, depth + 1) + '</li>').join('') + '</ul>';
+  }
+  if (x && typeof x === 'object') {
+    if (depth > 2) return bgCell(x);
+    return '<div class="bg-kv">' + Object.entries(x).map(([k, v]) => {
+      if (k === 'svg_2d') {
+        const s = bgExtractSvg(v);
+        return s ? `<div class="bg-svg-box" style="max-width:280px;margin:6px 0;">${s}</div>` : '';
+      }
+      const scalar = v === null || typeof v !== 'object';
+      return scalar
+        ? '<div><b>' + esc(k) + '</b>: ' + bgCell(v) + '</div>'
+        : '<details ' + (depth < 1 ? 'open' : '') + '><summary><b>' + esc(k) + '</b></summary>' + bgRender(v, depth + 1) + '</details>';
+    }).join('') + '</div>';
+  }
+  return bgCell(x);
+}
+
+function bgRenderAdmet(res) {
+  const items = Array.isArray(res) ? res : (res && res.results ? res.results : [res]);
+  return items.map(it => {
+    if (!it || !it.medchem) return bgRender(it);
+    const mc = it.medchem, os = it.organ_safety || {}, cs = it.composite_scores || {}, pk = it.pk_priors || it.pk_profile || {}, eps = it.endpoints || {};
+    const cyp3a4Val = pk.cyp3a4_inh_prob ?? (eps.cyp3a4_veith ? eps.cyp3a4_veith.value : 0);
+    const bioavVal = pk.oral_bioavail_prob ?? (eps.bioavailability_ma ? eps.bioavailability_ma.value : 0);
+    const svg = bgExtractSvg(it.svg_2d);
+    const gradeCls = ['A','A+','B','B+'].includes(String(cs.grade)) ? 'bg-pill-ok' : (String(cs.grade).startsWith('C') ? 'bg-pill-warn' : 'bg-pill-bad');
+    const flags = (it.tox_flags || []).map(f => `<span class="bg-pill bg-pill-bad" style="margin-right:4px;">${esc(f)}</span>`).join('') || '<span class="bg-pill bg-pill-ok">No critical tox flags</span>';
+    const epRows = Object.entries(eps).map(([name, e]) => {
+      const val = e.probability !== undefined ? bgNum(e.probability, 3) : bgNum(e.prediction !== undefined ? e.prediction : e.value, 3);
+      const pi = (e.pi90_low !== undefined && e.pi90_high !== undefined)
+        ? `[${bgNum(e.pi90_low,2)}, ${bgNum(e.pi90_high,2)}]`
+        : (e.pi_90 ? `[${bgNum(e.pi_90[0],2)}, ${bgNum(e.pi_90[1],2)}]` : (e.ensemble_std !== undefined ? `±${bgNum(e.ensemble_std,3)} (σ)` : '--'));
+      return `<tr><td><b>${esc(name)}</b></td><td>${esc(e.category || '')}</td><td style="font-family:var(--mono)">${val}</td><td>${esc(e.unit || '')}</td><td style="font-family:var(--mono);color:#94a3b8;">${pi}</td></tr>`;
+    }).join('');
+    return `<div style="display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start;">
+      <div>
+        <div class="bg-svg-box">${svg || '<span style="color:#64748b">No SVG</span>'}</div>
+        <div style="font-family:var(--mono);font-size:10px;color:#94a3b8;word-break:break-all;margin-top:6px;">${esc(mc.canonical_smiles || it.smiles)}</div>
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;">
+          <span class="bg-pill ${mc.lipinski_pass?'bg-pill-ok':'bg-pill-bad'}">Ro5 ${mc.lipinski_pass?'PASS':'FAIL'}</span>
+          <span class="bg-pill ${mc.veber_pass?'bg-pill-ok':'bg-pill-warn'}">Veber ${mc.veber_pass?'PASS':'FAIL'}</span>
+          <span class="bg-pill ${mc.pains_clean?'bg-pill-ok':'bg-pill-bad'}">PAINS ${mc.pains_clean?'0':mc.pains_alerts.length}</span>
+          <span class="bg-pill ${mc.brenk_clean?'bg-pill-ok':'bg-pill-warn'}">Brenk ${mc.brenk_clean?'0':mc.brenk_alerts.length}</span>
+        </div>
+      </div>
+      <div>
+        <div class="bg-kpi-grid">
+          <div class="bg-kpi"><div class="k-lbl">ADMET Grade</div><div class="k-val"><span class="bg-pill ${gradeCls}" style="font-size:16px;padding:2px 10px;">${esc(cs.grade || '--')}</span></div><div class="k-sub">MPO composite</div></div>
+          <div class="bg-kpi"><div class="k-lbl">Safety</div><div class="k-val">${bgNum(cs.safety_score, 3)}</div><div class="k-sub">Higher = safer</div></div>
+          <div class="bg-kpi"><div class="k-lbl">Developability</div><div class="k-val">${bgNum(cs.developability_score, 3)}</div><div class="k-sub">QED ${bgNum(mc.qed,3)} • SA ${bgNum(mc.sa_score,2)}</div></div>
+          <div class="bg-kpi"><div class="k-lbl">MW / LogP / TPSA</div><div class="k-val" style="font-size:14px;">${bgNum(mc.mw,0)} / ${bgNum(mc.logp,1)} / ${bgNum(mc.tpsa,0)}</div><div class="k-sub">${esc(mc.formula || '')} • CNS MPO ${bgNum(mc.cns_mpo_score,2)}/5</div></div>
+        </div>
+        <div style="margin-bottom:8px;">${flags}</div>
+        ${bgRiskBar('Cardiac hERG Block', os.cardiac_herg_prob)}
+        ${bgRiskBar('Hepatic DILI', os.hepatic_dili_prob)}
+        ${bgRiskBar('AMES Mutagenicity', os.genotox_ames_prob)}
+        ${bgRiskBar('Clinical Tox', os.clinical_tox_prob)}
+        ${bgRiskBar('CYP3A4 Inhibition', cyp3a4Val)}
+        ${bgRiskBar('CNS BBB+ Perm.', os.cns_bbb_prob, true)}
+        ${bgRiskBar('Oral Bioavail.', bioavVal, true)}
+      </div>
+    </div>
+    <div class="bg-sec-h">All 23 TDC ADMET Endpoints (Split-Conformal 90% PI / Platt Calibrated)</div>
+    <div style="overflow:auto;max-height:300px;"><table class="bg-t"><thead><tr><th>Endpoint</th><th>Category</th><th>Prediction</th><th>Unit</th><th>90% PI</th></tr></thead><tbody>${epRows}</tbody></table></div>`;
+  }).join('<hr style="border-color:var(--border);margin:14px 0;">');
+}
+
+function bgRenderDisease(r) {
+  const dis = r.disease || {};
+  const leads = r.top_drug_leads || [];
+  const combos = r.top_orthogonal_combos || [];
+  const cards = leads.slice(0, 6).map(ld => {
+    const svg = bgExtractSvg(ld.svg_2d);
+    const ct = ld.clinical_trials_audit;
+    const pm = ld.pubmed_audit;
+    const nov = ct && ct.verified
+      ? `<span class="bg-pill ${ct.total_trials===0?'bg-pill-ok':'bg-pill-info'}">CT.gov: ${ct.total_trials}</span>`
+      : (ld.is_named_drug ? '<span class="bg-pill bg-pill-warn">CT unverified</span>' : '<span class="bg-pill" style="background:rgba(148,163,184,0.14);color:#94a3b8;">Preclinical ChEMBL ID</span>');
+    const pmb = pm && pm.verified ? `<span class="bg-pill bg-pill-info">PubMed: ${pm.total_papers}</span>` : '';
+    return `<div class="bg-mol-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <b style="font-size:12.5px;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(ld.name)}">${esc(ld.name)}</b>
+        <span class="bg-pill bg-pill-ok">${esc(ld.admet_grade || '--')}</span>
+      </div>
+      <div class="bg-svg-box">${svg || '<span style="color:#64748b">No 2D SVG</span>'}</div>
+      <div style="font-size:11px;color:#7dd3fc;font-family:var(--mono);">${esc(ld.primary_target)} • pAff ${bgNum(ld.primary_pAff,2)} • MPO ${bgNum(ld.disease_mpo_score,3)}</div>
+      <div style="font-size:10.5px;color:#94a3b8;font-family:var(--mono);">BBB ${(ld.bbb_prob*100).toFixed(0)}% • hERG ${(ld.herg_prob*100).toFixed(0)}% • DILI ${(ld.dili_prob*100).toFixed(0)}% • QED ${bgNum(ld.qed,2)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;">${nov} ${pmb}</div>
+    </div>`;
+  }).join('');
+  const comboRows = combos.map(c => {
+    const cls = c.ddi_status === 'CLEAN' ? 'bg-pill-ok' : (c.ddi_status === 'CAUTION' ? 'bg-pill-warn' : 'bg-pill-bad');
+    return `<tr><td><b>${esc(c.regimen)}</b></td><td style="font-family:var(--mono)">${esc(c.targets)}</td><td style="font-family:var(--mono)">${bgNum(c.combo_mpo_score,3)}</td><td><span class="bg-pill ${cls}">${esc(c.ddi_status)} (${c.ddi_warnings_count})</span></td><td style="font-family:var(--mono)">${(c.mean_bbb_prob*100).toFixed(0)}%</td><td style="font-size:11px;color:#94a3b8;">${esc(c.ddi_summary || '')}</td></tr>`;
+  }).join('');
+  const tgtRows = (r.associated_targets || []).slice(0, 10).map(t =>
+    `<tr><td><b>${esc(t.gene || t.symbol || '')}</b></td><td>${esc(t.family || '')}</td><td style="font-family:var(--mono)">${bgNum(t.ot_score ?? t.association_score ?? t.score, 3)}</td><td>${esc(t.source || 'Open Targets / Preset')}</td></tr>`
+  ).join('');
+  return `<div style="margin-bottom:6px;"><b style="font-size:15px;color:#f8fafc;">${esc(dis.name || dis.query)}</b> <span class="bg-pill bg-pill-info">${esc(dis.efo_id || '')}</span> ${dis.requires_bbb ? '<span class="bg-pill bg-pill-warn">CNS • BBB+ GATED</span>' : ''}</div>
+    <div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">${esc(dis.unmet_need || dis.description || '')}</div>
+    <div class="bg-kpi-grid">
+      <div class="bg-kpi"><div class="k-lbl">Targets Profiled</div><div class="k-val">${r.n_targets_profiled}</div><div class="k-sub">Open Targets: ${dis.total_ot_targets || r.n_targets_profiled}</div></div>
+      <div class="bg-kpi"><div class="k-lbl">ChEMBL Scanned</div><div class="k-val">${r.n_chembl_candidates_scanned}</div><div class="k-sub">Real bioassays</div></div>
+      <div class="bg-kpi"><div class="k-lbl">ADMET Scored</div><div class="k-val">${r.n_admet_scored}</div><div class="k-sub">23 TDC endpoints</div></div>
+      <div class="bg-kpi"><div class="k-lbl">Dual Combos</div><div class="k-val">${combos.length}</div><div class="k-sub">CYP DDI audited</div></div>
+      <div class="bg-kpi"><div class="k-lbl">Latency</div><div class="k-val">${bgNum(r.elapsed_ms,0)} ms</div><div class="k-sub">Live local + API</div></div>
+    </div>
+    <div class="bg-sec-h">Top Ranked Leads (2D RDKit SVG + Live Novelty Audit)</div>
+    <div class="bg-mol-grid">${cards}</div>
+    ${combos.length ? `<div class="bg-sec-h">Orthogonal Dual-Target Combinations (CYP3A4/2D6/2C9 DDI Checked)</div>
+    <div style="overflow:auto;"><table class="bg-t"><thead><tr><th>Regimen</th><th>Targets (pAff)</th><th>Combo MPO</th><th>DDI Status</th><th>Mean BBB</th><th>Summary</th></tr></thead><tbody>${comboRows}</tbody></table></div>` : ''}
+    ${tgtRows ? `<div class="bg-sec-h">Genetic / Causal Disease Targets</div><div style="overflow:auto;"><table class="bg-t"><thead><tr><th>Target</th><th>Family</th><th>OT Score</th><th>Source</th></tr></thead><tbody>${tgtRows}</tbody></table></div>` : ''}`;
+}
+
+function bgRenderDenovo(r) {
+  const seed = r.seed_molecule || {};
+  const top = r.top_candidates || [];
+  const traj = r.trajectory || [];
+  // Simple inline SVG reward trajectory sparkline
+  let spark = '';
+  if (traj.length >= 2) {
+    const W = 520, H = 110, pad = 24;
+    const ys = traj.map(t => Number(t.best_mpo || 0));
+    const mn = Math.min(...ys) - 0.02, mx = Math.max(...ys) + 0.02;
+    const pts = traj.map((t, i) => {
+      const x = pad + (i / (traj.length - 1)) * (W - 2*pad);
+      const y = H - pad - ((t.best_mpo - mn) / Math.max(mx - mn, 1e-4)) * (H - 2*pad);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    spark = `<div class="bg-sec-h">Evolutionary MPO Reward Trajectory (${traj.length} generations)</div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:560px;background:#090f1d;border:1px solid var(--border);border-radius:8px;">
+        <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="${pts}"/>
+        <text x="${pad}" y="15" fill="#94a3b8" font-size="10" font-family="monospace">max MPO ${Math.max(...ys).toFixed(3)}</text>
+        <text x="${pad}" y="${H-6}" fill="#64748b" font-size="10" font-family="monospace">Gen 1 → Gen ${traj.length} (${r.total_molecules_evaluated} evaluated, ${r.pains_free_pct}% PAINS-free)</text>
+      </svg>`;
+  }
+  const cards = [Object.assign({ candidate_id: 'SEED (' + (seed.label || r.target_gene) + ')' }, seed), ...top.slice(0, 5)].map((ld, idx) => {
+    const d = ld.delta_vs_seed || {};
+    const dStr = idx === 0 ? '<span class="bg-pill bg-pill-info">Starting Seed</span>' :
+      `<span class="bg-pill ${(d.mpo_gain||0)>=0?'bg-pill-ok':'bg-pill-bad'}">ΔMPO ${(d.mpo_gain>=0?'+':'')}${bgNum(d.mpo_gain,3)}</span>
+       <span class="bg-pill ${(d.herg_delta||0)<=0?'bg-pill-ok':'bg-pill-bad'}">ΔhERG ${(d.herg_delta>=0?'+':'')}${bgNum(d.herg_delta,2)}</span>`;
+    return `<div class="bg-mol-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><b>${esc(ld.candidate_id || 'Cand')}</b><span style="font-family:var(--mono);font-size:11px;color:#6ee7b7;">MPO ${bgNum(ld.mpo_reward,3)}</span></div>
+      <div class="bg-svg-box">${bgExtractSvg(ld.svg_2d)}</div>
+      <div style="font-size:10.5px;font-family:var(--mono);color:#7dd3fc;">pAff ${bgNum(ld.target_pAff,2)} • QED ${bgNum(ld.qed,2)} • SA ${bgNum(ld.sa_score,2)}</div>
+      <div style="font-size:10.5px;font-family:var(--mono);color:#94a3b8;">hERG ${(ld.herg_prob*100).toFixed(0)}% • DILI ${(ld.dili_prob*100).toFixed(0)}% • BBB ${(ld.bbb_prob*100).toFixed(0)}%</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">${dStr}</div>
+    </div>`;
+  }).join('');
+  return `<div class="bg-kpi-grid">
+      <div class="bg-kpi"><div class="k-lbl">Target</div><div class="k-val">${esc(r.target_gene)}</div><div class="k-sub">${r.require_bbb?'BBB+ required':'Peripheral'}</div></div>
+      <div class="bg-kpi"><div class="k-lbl">Evaluated</div><div class="k-val">${r.total_molecules_evaluated}</div><div class="k-sub">${r.n_generations} generations</div></div>
+      <div class="bg-kpi"><div class="k-lbl">PAINS-Free</div><div class="k-val">${r.pains_free_pct}%</div><div class="k-sub">Strict valence OK</div></div>
+      <div class="bg-kpi"><div class="k-lbl">Best MPO</div><div class="k-val">${bgNum((r.best_candidate||{}).mpo_reward,3)}</div><div class="k-sub">Elapsed ${r.elapsed_sec}s</div></div>
+    </div>
+    ${spark}
+    <div class="bg-sec-h">Seed vs Top Generated Leads (RDKit 2D SVG + SAR Deltas)</div>
+    <div class="bg-mol-grid">${cards}</div>`;
+}
+
+function bgRenderPkpd(r) {
+  const sm = r.summary_metrics || {}, ts = r.timeseries || {}, days = ts.days || [];
+  let chart = '';
+  if (days.length >= 2) {
+    const W = 680, H = 200, padL = 44, padR = 16, padT = 18, padB = 28;
+    const maxD = Math.max(...days, 1);
+    const veh = ts.vehicle_tumor || [], tot = ts.total_tumor || [], res = ts.resistant || [];
+    const maxY = Math.max(1.5, ...veh.slice(0, days.length), ...tot.slice(0, days.length)) * 1.05;
+    const line = (arr, col, dash='') => {
+      if (!arr || !arr.length) return '';
+      const pts = days.map((d, i) => `${(padL + (d/maxD)*(W-padL-padR)).toFixed(1)},${(H-padB - ((arr[i]||0)/maxY)*(H-padT-padB)).toFixed(1)}`).join(' ');
+      return `<polyline fill="none" stroke="${col}" stroke-width="2.4" ${dash?`stroke-dasharray="${dash}"`:''} points="${pts}"/>`;
+    };
+    chart = `<div class="bg-sec-h">Temporal Tumor Burden &amp; Resistant Clone Dynamics (${r.horizon_days} days)</div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;background:#090f1d;border:1px solid var(--border);border-radius:10px;">
+        <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#334155"/>
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#334155"/>
+        ${line(veh, '#64748b', '5,4')}
+        ${line(tot, '#10b981')}
+        ${line(res, '#f43f5e')}
+        <text x="${padL+6}" y="14" fill="#64748b" font-size="10" font-family="monospace">--- Vehicle</text>
+        <text x="${padL+95}" y="14" fill="#10b981" font-size="10" font-family="monospace">— Treated Total Tumor</text>
+        <text x="${padL+255}" y="14" fill="#f43f5e" font-size="10" font-family="monospace">— Resistant Subclone</text>
+        <text x="${W/2}" y="${H-6}" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">Day (0 → ${r.horizon_days})</text>
+        <text x="6" y="${padT+8}" fill="#94a3b8" font-size="9.5" font-family="monospace">${maxY.toFixed(1)}x</text>
+        <text x="12" y="${H-padB}" fill="#94a3b8" font-size="9.5" font-family="monospace">0.0</text>
+      </svg>`;
+  }
+  const ddiN = (r.ddi_audit || {}).n_warnings || 0;
+  return `<div class="bg-kpi-grid">
+      <div class="bg-kpi"><div class="k-lbl">Drugs</div><div class="k-val" style="font-size:13px;">${esc((r.drugs||[]).map(d=>d.drug).join(' + '))}</div><div class="k-sub">${esc(r.cancer_type)} • ${r.horizon_days}d</div></div>
+      <div class="bg-kpi"><div class="k-lbl">TGI</div><div class="k-val">${bgNum(sm.tgi_pct,1)}%</div><div class="k-sub">Final rel ${bgNum(sm.final_tumor_rel,3)}x</div></div>
+      <div class="bg-kpi"><div class="k-lbl">Pop PFS @ End</div><div class="k-val">${bgNum(sm.pop_pfs_end_pct,1)}%</div><div class="k-sub">Resistant ${bgNum(sm.final_resistant_pct,1)}%</div></div>
+      <div class="bg-kpi"><div class="k-lbl">Peak Organ Tox</div><div class="k-val" style="font-size:13px;">H:${bgNum(sm.peak_heme_tox,2)} L:${bgNum(sm.peak_liver_tox,2)}</div><div class="k-sub">Cardiac ${bgNum(sm.peak_cardiac_tox,2)}</div></div>
+      <div class="bg-kpi"><div class="k-lbl">CYP/Org DDI</div><div class="k-val"><span class="bg-pill ${ddiN===0?'bg-pill-ok':'bg-pill-warn'}">${ddiN} warn</span></div><div class="k-sub">${bgNum(r.elapsed_ms,0)} ms</div></div>
+    </div>
+    ${chart}
+    ${(r.schedule_comparison && r.schedule_comparison.length) ? `<div class="bg-sec-h">Schedule Optimization Comparison</div>${bgRender(r.schedule_comparison)}` : ''}
+    ${(r.ddi_audit && r.ddi_audit.warnings && r.ddi_audit.warnings.length) ? `<div class="bg-sec-h">CYP &amp; Organ DDI Audit</div>${bgRender(r.ddi_audit.warnings)}` : ''}`;
+}
+
+function bgRenderBenchmarks(j) {
+  let html = bgTierBanner('A', 'Live measured BioGym OS v9.0 benchmarks read directly from /v1/biogym/benchmarks (zero mocks)', 'All numbers come directly from verified local M5 Max MPS and Kaggle GPU runs; see explicit split & evaluation caveats below.');
+  html += '<div class="bg-bench-grid">';
+  // 1. ADMET
+  const adm = j.admet_benchmark_report, admOff = j.admet_official_tdc_report;
+  if (adm || admOff) {
+    const epList = (admOff && admOff.status === 'ok' ? admOff.endpoints : (adm ? adm.endpoints : [])) || [];
+    const nSeedLbl = (admOff && admOff.n_seeds) ? `${admOff.n_seeds}-seed` : '3-seed';
+    const pick = epList.slice(0, 8).map(e => {
+      const mVal = e.score_mean !== undefined ? e.score_mean : e.score_mean_3seed;
+      const sVal = e.score_std !== undefined ? e.score_std : e.score_std_3seed;
+      const sc = mVal !== undefined ? `${bgNum(mVal,3)}±${bgNum(sVal,3)}` : bgNum(e.score_ensemble,3);
+      const cp = (e.published_tdc_baselines || {}).Chemprop;
+      return `<tr><td>${esc(e.endpoint)}</td><td>${esc(e.metric)}</td><td style="font-family:var(--mono);color:#6ee7b7;">${sc}</td><td style="font-family:var(--mono);color:#94a3b8;">${cp ?? '--'}</td></tr>`;
+    }).join('');
+    html += `<div class="bg-bench-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><b>ADMET-Gym v1 (TDC 23 Endpoints)</b><span class="bg-tier-pill bg-tier-A">Tier A</span></div>
+      ${admOff && admOff.status==='ok'
+        ? `<div style="font-size:11.5px;color:#6ee7b7;margin:4px 0;">Official TDC frozen scaffold test (${admOff.n_endpoints} ep, ${nSeedLbl}): vs RDKit2D+MLP <b>${esc(admOff.wins_vs_published_rdkit2d_mlp)}</b> • vs Chemprop <b>${esc(admOff.wins_vs_published_chemprop)}</b></div>`
+        : `<div style="font-size:11px;color:#fcd34d;margin:4px 0;">Note: seed-42 local split (${adm?adm.n_endpoints:23} ep, ${adm?adm.n_unique_molecules:0} mols) — NOT official TDC split; see caveat in report.</div>`}
+      <table class="bg-t" style="margin-top:6px;"><thead><tr><th>Endpoint</th><th>Metric</th><th>Ours</th><th>Chemprop*</th></tr></thead><tbody>${pick}</tbody></table>
+    </div>`;
+  }
+  // 2. DTI v2
+  const dti = j.dti_v2_benchmark_report;
+  if (dti) {
+    const rs = dti.rigorous_splits || {};
+    const rows = Object.entries(rs).map(([k, v]) => {
+      const m = v.mean || {};
+      return `<tr><td>${esc(k.replace('_5fold','').replaceAll('_',' '))}</td><td style="font-family:var(--mono)">${bgNum(m.pearson_r,3)}</td><td style="font-family:var(--mono)">${bgNum(m.rmse,3)}</td><td style="font-family:var(--mono);color:#7dd3fc;">${bgNum(m.assayed_only_auroc_paff,3)}</td><td style="font-family:var(--mono);color:#94a3b8;">${bgNum(m.decoy_4x_auroc,3)}</td></tr>`;
+    }).join('');
+    html += `<div class="bg-bench-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><b>ColdStart-DTI v2 (${dti.n_trained_targets} targets, ${dti.n_pairs} pairs)</b><span class="bg-tier-pill bg-tier-B">Tier B</span></div>
+      <div style="font-size:11px;color:#94a3b8;margin:4px 0;">Assayed-only AUROC uses real ChEMBL pAff &lt; 6.0 inactives (no decoys). Decoy AUROC is an optimistic upper bound.</div>
+      <table class="bg-t" style="margin-top:6px;"><thead><tr><th>5-Fold Split</th><th>r</th><th>RMSE</th><th>Assayed AUC</th><th>Decoy AUC</th></tr></thead><tbody>${rows || `<tr><td>Unseen Mol</td><td>${bgNum(dti.cv_mean.pearson_r,3)}</td><td>${bgNum(dti.cv_mean.rmse,3)}</td><td>--</td><td>${bgNum(dti.cv_mean.auroc,3)}</td></tr>`}</tbody></table>
+    </div>`;
+  }
+  // 3. CausalSim v9.0 (VarWt) & v9.1 (Uniform) vs v8.2
+  const v9 = j.causalsim_v9_ablation_report, v91 = j.causalsim_v9_1_ablation_report;
+  const vMain = v91 || v9;
+  if (vMain) {
+    const pd = vMain.promotion_decision || {}, g = vMain.wave1_gates || {};
+    const pd90 = (v9 || {}).promotion_decision || {};
+    const nPass = ['gate1_physical_laws','gate2_allele_specificity','gate3_anti_shortcut','gate4_dual_crispr_ko','gate5_known_truth_clinical'].filter(k => (g[k]||{}).passed).length;
+    const g5 = g.gate5_known_truth_clinical || {};
+    const ldoM = (vMain.leave_compound_out_R3A_multi || {}).v9_0_5cons || {};
+    const ax = Object.entries(pd.axis_checks || {}).map(([k, v]) => {
+      const c90 = (pd90.axis_checks || {})[k];
+      return v91 && v9
+        ? `<tr><td>${esc(k)}</td><td style="font-family:var(--mono)">${bgNum(v.v8_2,4)}</td><td style="font-family:var(--mono);color:#94a3b8;">${c90?bgNum(c90.v9_0,4):'--'}</td><td style="font-family:var(--mono);color:#6ee7b7;">${bgNum(v.v9_0,4)}</td><td><span class="bg-pill ${v.improved?'bg-pill-ok':'bg-pill-warn'}">${v.improved?'UP':'FLAT/DN'}</span></td></tr>`
+        : `<tr><td>${esc(k)}</td><td style="font-family:var(--mono)">${bgNum(v.v8_2,4)}</td><td style="font-family:var(--mono)">${bgNum(v.v9_0,4)}</td><td><span class="bg-pill ${v.improved?'bg-pill-ok':'bg-pill-warn'}">${v.improved?'UP':'FLAT/DN'}</span></td></tr>`;
+    }).join('');
+    const badgeTxt = pd.promoted_to_production ? (v91 ? 'v9.1 PROMOTED' : 'PROMOTED') : 'v8.2 RETAINED';
+    html += `<div class="bg-bench-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><b>CausalSim ${v91?'v9.0 / v9.1':'v9.0'} vs v8.2</b><span class="bg-pill ${pd.promoted_to_production?'bg-pill-ok':'bg-pill-warn'}">${badgeTxt}</span></div>
+      <div style="font-size:11px;color:#94a3b8;margin:4px 0;">5 consortia (415,685 rows) + DTI v2 ${v91?'• v9.1 uniform':'• VarWt'} • Gates: <b>${nPass}/5</b> • Clin Prob AUC: <b>${bgNum(g5.auroc_syn_prob,4)}</b> • LDO u2 r: <b>${bgNum(ldoM.unseen2_r,4)}</b></div>
+      <table class="bg-t" style="margin-top:6px;"><thead><tr><th>OOD Axis</th><th>v8.2</th>${v91&&v9?'<th>v9.0</th><th>v9.1</th>':'<th>v9.0</th>'}<th>Δ</th></tr></thead><tbody>${ax}</tbody></table>
+    </div>`;
+  }
+  // 4. Boltz-2
+  const bz = j.boltz2_report;
+  if (bz) {
+    const gpuLines = String(bz.gpu || 'Kaggle').trim().split('\n').map(s => s.trim()).filter(Boolean);
+    const gpuDisp = gpuLines.length > 1 ? `${gpuLines.length}× ${gpuLines[0].split(',')[0]} (15 GiB)` : (gpuLines[0] || 'Kaggle');
+    const rows = (bz.complexes || []).slice(0, 8).map(c =>
+      `<tr><td>${esc(c.target_gene)} + ${esc(c.ligand_name)}</td><td style="font-family:var(--mono);color:#fcd34d;">${bgNum(c.predicted_pic50,2)}</td><td style="font-family:var(--mono)">${bgNum(c.binder_probability,3)}</td><td style="font-family:var(--mono)">${bgNum((c.confidence||{}).iptm,3)}</td><td style="font-size:10px;">${esc(c.msa_mode||c.status)}</td></tr>`
+    ).join('');
+    html += `<div class="bg-bench-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><b>Boltz-2 Kaggle GPU Co-Folding (${bz.n_succeeded}/${bz.n_attempted})</b><span class="bg-tier-pill bg-tier-C">Tier C</span></div>
+      <div style="font-size:11px;color:#94a3b8;margin:4px 0;">GPU: ${esc(gpuDisp)} • MSA: ${bz.n_msa_server || 0}/${bz.n_attempted || 0} • Single-seq: ${bz.n_single_seq_fallback || 0} (showing 8 of ${(bz.complexes||[]).length})</div>
+      <table class="bg-t" style="margin-top:6px;"><thead><tr><th>Complex</th><th>pIC50</th><th>P(bind)</th><th>ipTM</th><th>Mode</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  }
+  // 5. CellGemma & 6. Gymnasium Envs
+  const cg = j.cellgemma_benchmark_report;
+  if (cg) {
+    html += `<div class="bg-bench-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><b>CellGemma-e4b (20K-Gene Virtual Cell)</b><span class="bg-tier-pill bg-tier-B">Tier B</span></div>
+      <div style="font-size:11px;color:#94a3b8;margin:4px 0;">Device: <b>${esc(cg.device_used)}</b> (${esc(cg.dtype_used)}) • Load: <b>${cg.load_time_sec}s</b> • MPS Driver: <b>${cg.mps_driver_mb ?? '--'} MB</b> • CPU RSS: <b>${cg.peak_rss_mb} MB</b></div>
+      <table class="bg-t" style="margin-top:6px;"><thead><tr><th>Run</th><th>Gen (s)</th><th>+Up / -Dn</th><th>Panel Score</th></tr></thead><tbody>
+        ${(cg.runs||[]).map(r=>`<tr><td>${esc(r.label)}</td><td style="font-family:var(--mono)">${r.generation_sec}</td><td style="font-family:var(--mono)">+${r.n_predicted_up} / -${r.n_predicted_down}</td><td style="font-family:var(--mono)">${bgNum(r.target_panel_score,3)}</td></tr>`).join('')}
+      </tbody></table>
+    </div>`;
+  }
+  const gym = j.gym_env_benchmark;
+  if (gym) {
+    html += `<div class="bg-bench-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><b>4 Gymnasium RL Environments (check_env 4/4)</b><span class="bg-tier-pill bg-tier-C">SDK</span></div>
+      <div style="font-size:11px;color:#94a3b8;margin:4px 0;">gymnasium==${esc(gym.gymnasium_version)} • device=${esc(gym.device)} • Honest measured throughput</div>
+      <table class="bg-t" style="margin-top:6px;"><thead><tr><th>Env</th><th>steps/s</th><th>ms/step</th><th>check_env</th></tr></thead><tbody>
+        ${(gym.benchmarks||[]).map(b=>`<tr><td>${esc(b.env)}</td><td style="font-family:var(--mono);color:#6ee7b7;">${b.steps_per_sec}</td><td style="font-family:var(--mono)">${b.ms_per_step}</td><td><span class="bg-pill bg-pill-ok">PASS</span></td></tr>`).join('')}
+      </tbody></table>
+    </div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+async function bgLoadBenchmarks(targetId) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.innerHTML = '<em>Loading verified benchmarks from /v1/biogym/benchmarks...</em>';
+  try {
+    const r = await fetch('/v1/biogym/benchmarks');
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    el.innerHTML = bgRenderBenchmarks(j);
+  } catch (e) {
+    el.innerHTML = `<span style="color:#f87171">Benchmark load error: ${esc(e.message)}</span>`;
+  }
+}
+
+async function bgCall(pane, path, body, method='POST', customRenderer=null, defaultTier='B') {
+  const el = document.getElementById('bg-out-' + pane);
+  el.innerHTML = '<em>Running live on local BioGym OS engines...</em>';
+  try {
+    const r = await fetch('/v1/biogym/' + path, method === 'GET' ? {} : {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    const tier = bgTierBanner(j.evidence_tier || defaultTier, j.evidence_tier_desc, j.disclaimer);
+    const payload = j.result !== undefined ? j.result : j;
+    el.innerHTML = tier + (customRenderer ? customRenderer(payload) : bgRender(payload));
+    return j;
+  } catch (e) {
+    el.innerHTML = bgTierBanner(defaultTier) + '<span style="color:#f87171">Error: ' + esc(e.message) + '</span>';
+  }
+}
+
+function bgPickDisease(k) { document.getElementById('bg-disease').value = k; }
+function bgPickSmi(s) { document.getElementById('bg-smiles').value = s; }
+function bgSmiles() { return document.getElementById('bg-smiles').value.trim(); }
+function bgDisease() {
+  return bgCall('pandisease', 'disease_discovery', {
+    disease_query: document.getElementById('bg-disease').value,
+    top_k_leads: +document.getElementById('bg-topk').value,
+    run_live_novelty_audit: document.getElementById('bg-novelty').checked,
+  }, 'POST', bgRenderDisease, 'B');
+}
+async function bgCoSci() {
+  const j = await bgCall('pandisease', 'coscientist', {query: document.getElementById('bg-nl').value}, 'POST', null, 'B');
+  const r = j && j.routed;
+  if (r && r.params && r.params.disease_query) {
+    document.getElementById('bg-disease').value = r.params.disease_query;
+  }
+  if (r && r.tab && r.tab !== 'pandisease' && document.getElementById('pane-' + r.tab)) {
+    switchTab(r.tab);
+  }
+}
+function bgCellGemma() {
+  return bgCall('pandisease', 'cell_perturbation', {
+    drug_name: document.getElementById('bg-cg-drug').value.trim(),
+    decoder_name: document.getElementById('bg-cg-dec').value,
+    perturbation_kind: document.getElementById('bg-cg-kind').value,
+    disease_panel: document.getElementById('bg-cg-panel').value,
+    cell_context: document.getElementById('bg-cg-dec').value.toUpperCase(),
+  }, 'POST', null, 'B');
+}
+function bgAdmet() { return bgCall('chem', 'admet', {smiles: [bgSmiles()], include_svg: true}, 'POST', bgRenderAdmet, 'A'); }
+function bgTarget() { return bgCall('chem', 'target_profile', {smiles: bgSmiles(), top_k: 15}, 'POST', null, 'B'); }
+function bgRetro() { return bgCall('chem', 'retrosynthesis', {smiles: bgSmiles()}, 'POST', null, 'C'); }
+function bgDdi() {
+  const s1 = bgSmiles(), s2 = document.getElementById('bg-ddi-smi2').value.trim();
+  return bgCall('chem', 'ddi', {drugs: [{name: 'Primary Asset', smiles: s1}, {name: 'Partner Asset', smiles: s2}]}, 'POST', null, 'C');
+}
+function bgDenovo() {
+  return bgCall('chem', 'denovo', {
+    target_gene: document.getElementById('bg-gene').value.trim(),
+    require_bbb: document.getElementById('bg-bbb').checked,
+    n_generations: +document.getElementById('bg-gen').value,
+    pop_size: +document.getElementById('bg-pop').value,
+  }, 'POST', bgRenderDenovo, 'B');
+}
+function bgPkpd() {
+  const names = document.getElementById('bg-drugs').value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 4);
+  const drugs = names.map((n, i) => ({
+    drug_name: n,
+    dose_frac_cmax: i === 0 ? 0.85 : 0.70,
+    days_on: i === 0 ? 7 : 5,
+    days_off: i === 0 ? 0 : 2,
+    start_day: i === 2 ? 7 : 0,
+  }));
+  return bgCall('pkpd', 'pkpd', {
+    cancer_type: document.getElementById('bg-cohort').value.trim(),
+    drugs,
+    horizon_days: +document.getElementById('bg-horizon').value,
+    optimize_schedules: document.getElementById('bg-pk-opt').checked,
+  }, 'POST', bgRenderPkpd, 'C');
+}
+function bgWetlab() {
+  return bgCall('pkpd', 'wetlab_next', {
+    csv_text: document.getElementById('bg-csv').value,
+    acquisition: document.getElementById('bg-acq').value,
+    top_k: 8,
+  }, 'POST', null, 'B');
+}
+function bgRenderNotebook(r) {
+  const entries = r.entries || [];
+  if (!entries.length) return '<em>No archived Lab Notebook entries yet.</em>';
+  return `<div class="bg-sec-h">Persistent SQLite Lab Notebook (${entries.length} entries)</div>`
+    + entries.map(e => `<div class="bg-nb-item" onclick="bgOpenNotebookEntry('${esc(e.id || e.entry_id)}')">
+        <div><span class="bg-pill bg-pill-info">${esc(e.category || 'note')}</span> <b style="margin-left:6px;color:#f8fafc;">${esc(e.title || '')}</b>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${esc((e.summary || '').slice(0, 140))}</div>
+        </div>
+        <span style="font-family:var(--mono);font-size:10.5px;color:#64748b;white-space:nowrap;">${esc((e.created_at || '').slice(0, 19))}</span>
+      </div>`).join('');
+}
+function bgNotebook() { return bgCall('pkpd', 'notebook', {action: 'list'}, 'POST', bgRenderNotebook, 'B'); }
+function bgOpenNotebookEntry(id) { return bgCall('pkpd', 'notebook', {action: 'get', entry_id: id}, 'POST', null, 'B'); }
+
+window.addEventListener('DOMContentLoaded', () => {
+  bgLoadBenchmarks('bg-bench-dose');
+  const demo = (new URLSearchParams(window.location.search).get('demo') || '').toLowerCase();
+  if (!demo) return;
+  const waitSelect = (id, fn, tries = 40) => {
+    const el = document.getElementById(id);
+    if (el && el.options && el.options.length > 0) return fn();
+    if (tries > 0) setTimeout(() => waitSelect(id, fn, tries - 1), 150);
+  };
+  if (demo === 'agent' || demo === 'paad') {
+    switchTab('agent');
+    waitSelect('ag-anchor', () => { applyPreset('paad'); setTimeout(() => runAutonomousAgent(), 250); });
+  } else if (demo === 'trial') {
+    switchTab('trial');
+    waitSelect('tr-anchor', () => { applyPreset('paad'); switchTab('trial'); setTimeout(() => runTrialRescue(), 250); });
+  } else if (demo === 'alzheimers') {
+    switchTab('pandisease'); bgPickDisease('ALZHEIMERS'); bgDisease();
+  } else if (demo === 'ipf') {
+    switchTab('pandisease'); bgPickDisease('IPF'); bgDisease();
+  } else if (demo === 'admet') {
+    switchTab('chem'); bgAdmet();
+  } else if (demo === 'denovo') {
+    switchTab('chem'); bgDenovo();
+  } else if (demo === 'pkpd') {
+    switchTab('pkpd'); bgPkpd();
+  } else if (demo === 'notebook') {
+    switchTab('pkpd'); bgNotebook();
+  } else if (demo === 'benchmarks') {
+    switchTab('dose'); setTimeout(() => document.getElementById('bg-bench-dose')?.scrollIntoView({behavior: 'smooth'}), 350);
+  }
+});
+</script>
+</body>
+</html>

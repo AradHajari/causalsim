@@ -1,0 +1,33 @@
+# ---- Data & weights are NOT part of this repo (licensing + size) ----
+data_external/
+data/
+results/
+model/
+checkpoints/
+colab_jobs/
+*.pt
+*.pth
+*.safetensors
+*.npz
+*.npy
+*.pkl
+*.h5ad
+*.sqlite
+*.csv
+*.tsv
+*.zip
+*.mp4
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+
+# ---- OS / editor ----
+.DS_Store
+.idea/
+.vscode/

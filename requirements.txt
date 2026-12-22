@@ -1,0 +1,32 @@
+# Core
+numpy
+pandas
+scipy
+scikit-learn
+torch>=2.0
+
+# Gradient-boosted baselines
+xgboost
+lightgbm
+
+# Cheminformatics / proteins
+rdkit
+# ESM-2 embeddings are precomputed; transformers only needed for cold-start DTI / ChemBERTa
+transformers
+
+# Single-cell / omics IO
+anndata
+
+# RL environment
+gymnasium
+
+# Serving / API (optional — only for the Studio demo server)
+fastapi
+pydantic
+
+# Plotting / figures (optional)
+matplotlib
+imageio-ffmpeg
+
+# Note: pin versions to your environment for reproducibility.
+# The core simulator only requires: numpy, pandas, scipy, scikit-learn, torch, rdkit.
